@@ -1,0 +1,94 @@
+{% extends 'base.html' %}
+
+{% block title %}Lavozim Yo'riqnomasi: {{ jd.position.title }} - HR Yordamchisi{% endblock %}
+{% block page_title %}Lavozim Yo'riqnomasi Tafsilotlari{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-12 col-lg-9">
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-header bg-white py-3 border-0 d-flex justify-content-between align-items-center">
+        <div>
+          <span class="badge bg-warning-subtle text-warning border me-2">Yo'riqnoma</span>
+          <span class="fw-bold text-dark fs-5">{{ jd.position.title }}</span>
+        </div>
+        <div>
+          {% if jd.is_acknowledged %}
+            <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-2">Tanishtirilgan ({{ jd.acknowledged_at|date:"d.m.Y" }})</span>
+          {% else %}
+            <span class="badge bg-warning-subtle text-warning border border-warning-subtle px-3 py-2">Tanishtirilmagan</span>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="card-body p-4">
+        <div class="border rounded-3 p-4 bg-light mb-4 shadow-sm">
+          <div class="row mb-4 pb-3 border-bottom">
+            <div class="col-6">
+              <h6 class="fw-bold text-dark mb-0">{{ ORG_NAME|default:"KORXONA NOMI" }}</h6>
+              <small class="text-muted">{{ jd.employment.department.name|default:jd.position.department.name }}</small>
+            </div>
+            <div class="col-6 text-end">
+              <small class="text-secondary d-block fw-semibold">TASDIQLAYMAN:</small>
+              <small class="text-dark fw-bold">{{ ORG_LEADER_TITLE|default:"Rahbar" }}</small><br>
+              <small class="text-muted fst-italic">________________ (Imzo)</small>
+            </div>
+          </div>
+
+          <div class="text-center mb-4">
+            <h5 class="fw-bold text-uppercase text-dark mb-1">LAVOZIM YO'RIQNOMASI</h5>
+            <div class="text-primary fw-semibold">{{ jd.position.title }}</div>
+          </div>
+
+          <div class="small text-dark" style="line-height: 1.8;">
+            <h6 class="fw-bold text-dark">1. UMUMIY QOIDALAR</h6>
+            <p>1.1. Mazkur lavozim yo'riqnomasi <strong>{{ jd.position.department.name }}</strong> bo'limining <strong>{{ jd.position.title }}</strong> lavozimidagi xodimning huquq, burch va majburiyatlarini belgilaydi.</p>
+            <p>1.2. Xodim o'z faoliyatida O'zbekiston Respublikasi qonunlari, korxona ustavi va ichki mehnat tartibi qoidalariga amal qiladi.</p>
+
+            <h6 class="fw-bold text-dark mt-3">2. MALAKA TALABLARI</h6>
+            <p>Tegishli soha bo'yicha mutaxassislik ma'lumoti, kasbiy malaka hamda axborot texnologiyalari bilan ishlash ko'nikmasi.</p>
+
+            <h6 class="fw-bold text-dark mt-3">3. BIRIKTIRILGAN XODIM</h6>
+            <div class="p-3 bg-white border rounded mb-3">
+              <div class="fw-bold text-dark fs-6">{{ jd.employee.full_name }}</div>
+              <div class="text-muted">Tabel raqami: <span class="font-monospace">{{ jd.employee.tabel_number }}</span></div>
+            </div>
+
+            <div class="p-3 bg-white border rounded">
+              <div class="d-flex justify-content-between align-items-center">
+                <span>Lavozim yo'riqnomasi bilan tanishdim va nusxasini oldim:</span>
+                <span class="text-muted fst-italic">________________ ({{ jd.employee.short_name }})</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card-footer bg-white border-0 py-3 d-flex justify-content-between align-items-center">
+        <a href="{% url 'job_description_list' %}" class="btn btn-outline-secondary btn-sm">
+          <i class="bi bi-arrow-left me-1"></i> Ro'yxatga qaytish
+        </a>
+        <div class="d-flex gap-2">
+{% if user.can_edit %}<a href="{% url 'job_description_update' jd.pk %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-pencil me-1"></i> Tahrirlash</a>
+<a href="{% url 'job_description_delete' jd.pk %}" class="btn btn-outline-danger btn-sm"><i class="bi bi-trash me-1"></i> O'chirish</a>{% endif %}
+          {% if user.can_edit %}
+            <a href="{% url 'job_description_generate_docx' jd.pk %}" class="btn btn-outline-primary btn-sm">
+              <i class="bi bi-gear-fill me-1"></i> Word faylni shakllantirish
+            </a>
+          {% endif %}
+          {% if jd.generated_docx %}
+            <a href="{{ jd.generated_docx.url }}" class="btn btn-success btn-sm">
+              <i class="bi bi-file-earmark-word me-1"></i> Word (.docx) yuklab olish
+            </a>
+          {% endif %}
+          {% if user.can_edit %}
+            <a href="/admin/orders/jobdescription/{{ jd.pk }}/change/" class="btn btn-outline-secondary btn-sm">
+              <i class="bi bi-pencil me-1"></i> Tahrirlash
+            </a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

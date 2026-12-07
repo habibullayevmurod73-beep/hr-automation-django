@@ -1,0 +1,104 @@
+{% extends 'base.html' %}
+
+{% block title %}Mehnat Shartnomasi № {{ contract.contract_number }} - HR Yordamchisi{% endblock %}
+{% block page_title %}Mehnat Shartnomasi Tafsilotlari{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-12 col-lg-9">
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-header bg-white py-3 border-0 d-flex justify-content-between align-items-center">
+        <div>
+          <span class="badge bg-primary-subtle text-primary border me-2">Shartnoma</span>
+          <span class="fw-bold text-dark fs-5">№ {{ contract.contract_number }}</span>
+        </div>
+        <div>
+          <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-2">Amalda</span>
+        </div>
+      </div>
+
+      <div class="card-body p-4">
+        <!-- Rasmiy shartnoma blankasi -->
+        <div class="border rounded-3 p-4 bg-light mb-4 shadow-sm">
+          <div class="text-center mb-4 pb-3 border-bottom">
+            <h5 class="fw-bold text-uppercase mb-1">{{ ORG_NAME|default:"KORXONA NOMI" }}</h5>
+            <div class="text-primary small fw-bold text-uppercase">MEHNAT SHARTNOMASI № {{ contract.contract_number }}</div>
+            <div class="d-flex justify-content-between mt-3 text-muted small px-3">
+              <div>Toshkent shahri</div>
+              <div>Sana: <strong class="text-dark">{{ contract.contract_date|date:"d.m.Y" }}</strong></div>
+            </div>
+          </div>
+
+          <div class="mb-4 text-dark small" style="line-height: 1.8;">
+            <p>
+              Bir tomondan <strong>{{ ORG_NAME|default:"KORXONA" }}</strong> (keyingi o'rinlarda «Ish beruvchi») 
+              va ikkinchi tomondan fuqaro <strong>{{ contract.employee.full_name }}</strong> (keyingi o'rinlarda «Xodim») 
+              ushbu mehnat shartnomasini quyidagilar haqida tuzdilar:
+            </p>
+
+            <h6 class="fw-bold text-dark mt-3">1. SHARTNOMA PREDMETI</h6>
+            <ul>
+              <li>Xodim <strong>{{ contract.employment.department.name }}</strong> da <strong>{{ contract.employment.position.title }}</strong> lavozimiga ishga qabul qilinadi.</li>
+              <li>Shartnoma turi: <strong>{% if contract.contract_type == 'INDEFINITE' %}Noma'lum muddatga{% else %}Muddatli ({{ contract.term_months }} oy){% endif %}</strong>.</li>
+              <li>Sinov muddati: <strong>{{ contract.probation_months }} oy</strong>.</li>
+            </ul>
+
+            <h6 class="fw-bold text-dark mt-3">2. MEHNATGA HAQ TO'LASH VA REJIM</h6>
+            <ul>
+              <li>Oylik lavozim maoshi: <strong class="text-success">{{ contract.salary|floatformat:"0" }} so'm</strong>.</li>
+              <li>Ish vaqti rejimi: <strong>{{ contract.working_hours }}</strong>.</li>
+              <li>Yillik asosiy mehnat ta'tili: <strong>{{ contract.vacation_days }} kalendar kun</strong>.</li>
+            </ul>
+
+            <h6 class="fw-bold text-dark mt-3">3. TOMONLARNING REKVIZITLARI</h6>
+            <div class="row pt-2">
+              <div class="col-6">
+                <div class="p-3 bg-white rounded border">
+                  <strong>ISH BERUVCHI:</strong><br>
+                  {{ ORG_NAME }}<br>
+                  Rahbar: {{ ORG_LEADER_TITLE }}<br><br>
+                  <span class="text-muted">Imzo: ________________ (Muhr)</span>
+                </div>
+              </div>
+              <div class="col-6">
+                <div class="p-3 bg-white rounded border">
+                  <strong>XODIM:</strong><br>
+                  {{ contract.employee.full_name }}<br>
+                  Pasport: {{ contract.employee.passport_series_number }}<br>
+                  PINFL: {{ contract.employee.pinfl }}<br>
+                  <span class="text-muted">Imzo: ________________</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card-footer bg-white border-0 py-3 d-flex justify-content-between align-items-center">
+        <a href="{% url 'contract_list' %}" class="btn btn-outline-secondary btn-sm">
+          <i class="bi bi-arrow-left me-1"></i> Ro'yxatga qaytish
+        </a>
+        <div class="d-flex gap-2">
+{% if user.can_edit %}<a href="{% url 'contract_update' contract.pk %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-pencil me-1"></i> Tahrirlash</a>
+<a href="{% url 'contract_delete' contract.pk %}" class="btn btn-outline-danger btn-sm"><i class="bi bi-trash me-1"></i> O'chirish</a>{% endif %}
+          {% if user.can_edit %}
+            <a href="{% url 'contract_generate_docx' contract.pk %}" class="btn btn-outline-primary btn-sm">
+              <i class="bi bi-gear-fill me-1"></i> Word faylni shakllantirish
+            </a>
+          {% endif %}
+          {% if contract.generated_docx %}
+            <a href="{{ contract.generated_docx.url }}" class="btn btn-success btn-sm">
+              <i class="bi bi-file-earmark-word me-1"></i> Word (.docx) yuklab olish
+            </a>
+          {% endif %}
+          {% if user.can_edit %}
+            <a href="/admin/orders/contract/{{ contract.pk }}/change/" class="btn btn-outline-secondary btn-sm">
+              <i class="bi bi-pencil me-1"></i> Tahrirlash
+            </a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

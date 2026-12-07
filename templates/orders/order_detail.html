@@ -1,0 +1,131 @@
+{% extends 'base.html' %}
+
+{% block title %}Buyruq № {{ order.order_number|default:"Qoralama" }} - HR Yordamchisi{% endblock %}
+{% block page_title %}Buyruq Tafsilotlari{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-12 col-lg-9">
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-header bg-white py-3 border-0 d-flex justify-content-between align-items-center">
+        <div>
+          <span class="badge bg-secondary-subtle text-secondary border me-2">{{ order.get_order_type_display }}</span>
+          <span class="fw-bold text-dark fs-5">Buyruq № {{ order.order_number|default:"Qoralama" }}</span>
+        </div>
+        <div>
+          {% if order.status == 'APPROVED' %}
+            <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-2 fs-6">Tasdiqlangan</span>
+          {% elif order.status == 'CANCELLED' %}
+            <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-3 py-2 fs-6">Bekor qilingan</span>
+          {% else %}
+            <span class="badge bg-warning-subtle text-warning border border-warning-subtle px-3 py-2 fs-6">Qoralama</span>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="card-body p-4">
+        <!-- Hujjat rasmiy ko'rinishi -->
+        <div class="border rounded-3 p-4 bg-light mb-4 shadow-sm">
+          <div class="text-center mb-4 pb-3 border-bottom">
+            <h5 class="fw-bold text-uppercase mb-1">{{ ORG_NAME|default:"KORXONA NOMI" }}</h5>
+            <div class="text-secondary small fw-semibold text-uppercase">BUYRUQ</div>
+            <div class="d-flex justify-content-between mt-3 text-muted small px-3">
+              <div>Sana: <strong class="text-dark">{{ order.order_date|date:"d.m.Y" }}</strong></div>
+              <div>№ <strong class="text-dark">{{ order.order_number|default:"______" }}</strong></div>
+            </div>
+          </div>
+
+          <div class="mb-4">
+            <h6 class="fw-bold text-dark mb-2">Buyruq mazmuni:</h6>
+            <div class="p-3 bg-white rounded border text-dark" style="line-height: 1.8; white-space: pre-line;">
+              {{ preview|default:"Mazmun kiritilmagan." }}
+            </div>
+          </div>
+
+          {% if siblings %}
+          <div class="mb-4">
+            <h6 class="fw-semibold text-secondary small mb-1">Shu buyruq raqami bilan yana {{ siblings|length }} nafar xodim:</h6>
+            <ul class="small mb-0">
+              {% for s in siblings %}<li><a href="{% url 'order_detail' s.pk %}">{{ s.employee.full_name|default:"—" }}</a></li>{% endfor %}
+            </ul>
+          </div>
+          {% endif %}
+
+          <div class="mb-3">
+            <a href="{% url 'order_month_word' order.order_date.year order.order_date.month %}" class="btn btn-sm btn-outline-success">
+              <i class="bi bi-file-earmark-word me-1"></i> Shu oyning barcha buyruqlari (bitta Word)
+            </a>
+          </div>
+
+          {% if order.basis %}
+          <div class="mb-4">
+            <h6 class="fw-semibold text-secondary small mb-1">Asos:</h6>
+            <div class="text-muted small ps-2 border-start border-3 border-primary">
+              {{ order.basis }}
+            </div>
+          </div>
+          {% endif %}
+
+          <div class="row pt-3 mt-4 border-top">
+            <div class="col-6">
+              <span class="fw-semibold text-dark">{{ ORG_LEADER_TITLE|default:"Rahbar" }}:</span>
+            </div>
+            <div class="col-6 text-end">
+              <span class="text-muted fst-italic">________________ (Imzo)</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Aloqador ma'lumotlar -->
+        <div class="row g-3 small">
+          <div class="col-md-6">
+            <div class="p-3 bg-white border rounded">
+              <span class="text-secondary d-block mb-1">Xodim:</span>
+              {% if order.employee %}
+                <a href="{% url 'employee_detail' order.employee.pk %}" class="fw-bold text-primary fs-6 text-decoration-none">
+                  <i class="bi bi-person me-1"></i> {{ order.employee.full_name }}
+                </a>
+                <div class="text-muted mt-1">Tabel №: <span class="font-monospace">{{ order.employee.tabel_number }}</span></div>
+              {% else %}
+                <span class="text-muted fst-italic">—</span>
+              {% endif %}
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="p-3 bg-white border rounded">
+              <span class="text-secondary d-block mb-1">Tizim ma'lumotlari:</span>
+              <div>Yaratuvchi: <strong class="text-dark">{{ order.created_by.username|default:"—" }}</strong></div>
+              <div>Yaratilgan vaqt: <span class="text-muted">{{ order.created_at|date:"d.m.Y H:i" }}</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card-footer bg-white border-0 py-3 d-flex justify-content-between align-items-center">
+        <a href="{% url 'order_list' %}" class="btn btn-outline-secondary btn-sm">
+          <i class="bi bi-arrow-left me-1"></i> Ro'yxatga qaytish
+        </a>
+        <div class="d-flex gap-2">
+          {% if user.can_edit %}
+            <a href="{% url 'order_generate_docx' order.pk %}" class="btn btn-outline-primary btn-sm">
+              <i class="bi bi-gear-fill me-1"></i> Word faylni shakllantirish
+            </a>
+          {% endif %}
+          {% if order.generated_docx %}
+            <a href="{{ order.generated_docx.url }}" class="btn btn-success btn-sm">
+              <i class="bi bi-file-earmark-word me-1"></i> Word (.docx) yuklab olish
+            </a>
+          {% endif %}
+          {% if order.status != 'APPROVED' and user.can_approve %}
+            <a href="{% url 'order_approve' order.pk %}" class="btn btn-primary btn-sm" onclick="return confirm('Haqiqatan ham ushbu buyruqni tasdiqlamoqchimisiz? Kadrlar bo\'yicha barcha o\'zgarishlar kuchga kiradi.');">
+              <i class="bi bi-check2-circle me-1"></i> Buyruqni Tasdiqlash
+            </a>
+          {% endif %}
+{% if user.can_edit %}<a href="{% url 'order_update' order.pk %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-pencil me-1"></i> Tahrirlash</a>
+<a href="{% url 'order_delete' order.pk %}" class="btn btn-outline-danger btn-sm"><i class="bi bi-trash me-1"></i> O'chirish</a>{% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

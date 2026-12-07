@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+
+{% block title %}Foydalanuvchilar va Rollar{% endblock %}
+{% block page_title %}Tizim Foydalanuvchilari va Rollar Boshqaruvi{% endblock %}
+
+{% block content %}
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center border-0">
+        <h6 class="fw-bold text-dark mb-0"><i class="bi bi-people text-primary me-2"></i>Foydalanuvchilar ro'yxati (Jami: {{ users.count }})</h6>
+        <a href="{% url 'user_create' %}" class="btn btn-primary btn-sm">
+            <i class="bi bi-person-plus me-1"></i> Yangi foydalanuvchi qo'shish
+        </a>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light text-secondary small">
+                <tr>
+                    <th>Foydalanuvchi</th>
+                    <th>To'liq Ismi</th>
+                    <th>Roli</th>
+                    <th>Email</th>
+                    <th>Telefon</th>
+                    <th>Holati</th>
+                    <th>Ro'yxatdan o'tgan</th>
+                    <th style="width:100px;"></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for u in users %}
+                <tr>
+                    <td>
+                        <div class="d-flex align-items-center gap-2">
+                            <div class="bg-light border text-primary rounded-circle d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; font-weight: 600;">
+                                {{ u.username|first|upper }}
+                            </div>
+                            <span class="fw-semibold text-dark">{{ u.username }}</span>
+                        </div>
+                    </td>
+                    <td>{{ u.get_full_name|default:"-" }}</td>
+                    <td>
+                        <span class="badge {% if u.role == 'ADMIN' %}badge-role-admin{% elif u.role == 'HR' %}badge-role-hr{% else %}badge-role-director{% endif %}">
+                            {{ u.get_role_display }}
+                        </span>
+                    </td>
+                    <td class="text-secondary small">{{ u.email|default:"-" }}</td>
+                    <td class="text-secondary small">{{ u.phone|default:"-" }}</td>
+                    <td>
+                        {% if u.is_active %}
+                            <span class="badge bg-success-subtle text-success">Faol</span>
+                        {% else %}
+                            <span class="badge bg-danger-subtle text-danger">Nofaol</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-muted small">{{ u.date_joined|date:"d.m.Y" }}</td>
+                    <td class="text-end text-nowrap">
+                        <a href="{% url 'user_update' u.pk %}" class="btn btn-sm btn-outline-secondary py-0 px-1" title="Tahrirlash"><i class="bi bi-pencil"></i></a>
+                        {% if u.pk != user.pk %}<a href="{% url 'user_delete' u.pk %}" class="btn btn-sm btn-outline-danger py-0 px-1" title="O'chirish"><i class="bi bi-trash"></i></a>{% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

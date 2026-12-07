@@ -1,0 +1,110 @@
+{% extends 'base.html' %}
+
+{% block title %}Mening Profilim{% endblock %}
+{% block page_title %}Foydalanuvchi Profili{% endblock %}
+
+{% block content %}
+<div class="row g-4 justify-content-center">
+    <!-- Chap: Profil kartochkasi va shaxsiy ma'lumotlar -->
+    <div class="col-12 col-md-5">
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-body text-center p-4">
+                <div class="bg-primary text-white rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 72px; height: 72px; font-size: 1.8rem; font-weight: 600;">
+                    {{ user.username|first|upper }}
+                </div>
+                <h5 class="fw-bold text-dark mb-1">{{ user.get_full_name|default:user.username }}</h5>
+                <div class="mb-2">
+                    <span class="badge {% if user.role == 'ADMIN' %}badge-role-admin{% elif user.role == 'HR' %}badge-role-hr{% else %}badge-role-director{% endif %}">
+                        {{ user.get_role_display }}
+                    </span>
+                </div>
+                <p class="text-muted small mb-0">{{ user.department_name|default:"MegaPack Kadrlar Bo'limi" }}</p>
+            </div>
+            <ul class="list-group list-group-flush border-top small">
+                <li class="list-group-item d-flex justify-content-between py-2">
+                    <span class="text-secondary">Login:</span>
+                    <span class="fw-semibold text-dark">{{ user.username }}</span>
+                </li>
+                <li class="list-group-item d-flex justify-content-between py-2">
+                    <span class="text-secondary">Email:</span>
+                    <span class="fw-semibold text-dark">{{ user.email|default:"Kiritilmagan" }}</span>
+                </li>
+                <li class="list-group-item d-flex justify-content-between py-2">
+                    <span class="text-secondary">Telefon:</span>
+                    <span class="fw-semibold text-dark">{{ user.phone|default:"Kiritilmagan" }}</span>
+                </li>
+                <li class="list-group-item d-flex justify-content-between py-2">
+                    <span class="text-secondary">Ro'yxatdan o'tgan:</span>
+                    <span class="text-muted">{{ user.date_joined|date:"d.m.Y" }}</span>
+                </li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- O'ng: Tahrirlash va Parolni o'zgartirish -->
+    <div class="col-12 col-md-7">
+        <!-- Profilni tahrirlash formasi -->
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white py-3 border-0">
+                <h6 class="fw-bold text-dark mb-0"><i class="bi bi-person-fill text-primary me-2"></i>Shaxsiy Ma'lumotlarni Yangilash</h6>
+            </div>
+            <div class="card-body p-4 pt-0">
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold text-secondary">Ism</label>
+                            {{ profile_form.first_name }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold text-secondary">Familiya</label>
+                            {{ profile_form.last_name }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold text-secondary">Elektron pochta</label>
+                            {{ profile_form.email }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold text-secondary">Telefon raqami</label>
+                            {{ profile_form.phone }}
+                        </div>
+                    </div>
+                    <div class="mt-3 text-end">
+                        <button type="submit" name="update_profile" class="btn btn-primary btn-sm px-3">
+                            <i class="bi bi-check2 me-1"></i> Saqlash
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Parolni yangilash formasi -->
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white py-3 border-0">
+                <h6 class="fw-bold text-dark mb-0"><i class="bi bi-shield-lock text-warning me-2"></i>Maxfiy Parolni O'zgartirish</h6>
+            </div>
+            <div class="card-body p-4 pt-0">
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="d-flex flex-column gap-3">
+                        {% for field in password_form %}
+                            <div>
+                                <label class="form-label small fw-semibold text-secondary">{{ field.label }}</label>
+                                <input type="password" name="{{ field.name }}" class="form-control form-control-sm" required>
+                                {% if field.errors %}
+                                    <div class="text-danger small mt-1">{{ field.errors.0 }}</div>
+                                {% endif %}
+                            </div>
+                        {% endfor %}
+                    </div>
+                    <div class="mt-3 text-end">
+                        <button type="submit" name="change_password" class="btn btn-warning btn-sm px-3">
+                            <i class="bi bi-key me-1"></i> Parolni yangilash
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

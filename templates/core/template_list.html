@@ -1,0 +1,464 @@
+{% extends 'base.html' %}
+
+{% block title %}Hujjat Shablonlari - HR Yordamchisi{% endblock %}
+{% block page_title %}Hujjat Shablonlari Tizimi{% endblock %}
+
+{% block content %}
+<!-- Yuqori axborot va yuklash tugmasi -->
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-body p-4 d-flex justify-content-between align-items-center flex-wrap gap-3">
+    <div>
+      <h5 class="fw-bold text-dark mb-1">
+        <i class="bi bi-file-earmark-word-fill text-primary me-2"></i>
+        Word (.docx) Hujjat Shablonlari
+      </h5>
+      <p class="text-secondary small mb-0">
+        Tizimda har bir buyruq, lavozim yo'riqnomasi va mehnat shartnomasi uchun alohida Word shablonlaridan foydalaniladi.
+      </p>
+    </div>
+    {% if user.can_edit %}
+    <button type="button" class="btn btn-primary px-3 py-2 fw-semibold" data-bs-toggle="modal" data-bs-target="#uploadModal">
+      <i class="bi bi-cloud-arrow-up-fill me-1"></i> Yangi Shablon Yuklash
+    </button>
+    {% endif %}
+  </div>
+</div>
+
+<!-- O'zgaruvchilar Bo'yicha Qo'llanma (Akkordeon) -->
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-header bg-white border-0 py-3 d-flex justify-content-between align-items-center" style="cursor: pointer;" data-bs-toggle="collapse" data-bs-target="#collapseGuide" aria-expanded="false">
+    <div class="d-flex align-items-center gap-2">
+      <i class="bi bi-question-circle-fill text-primary fs-5"></i>
+      <div>
+        <div class="fw-bold text-dark">Word shablonini qanday to'g'ri tayyorlash kerak? (O'zgaruvchilar ro'yxati)</div>
+        <small class="text-secondary">Word faylingizda ism, sana, lavozimlar avtomatik o'zgarishi uchun bu yerni bosing</small>
+      </div>
+    </div>
+    <span class="badge bg-light text-primary border"><i class="bi bi-chevron-down"></i> Yo'riqnoma</span>
+  </div>
+  <div class="collapse" id="collapseGuide">
+    <div class="card-body border-top p-4 bg-light-subtle">
+      <div class="alert alert-warning border-0 small mb-3">
+        <strong>Eslatma:</strong> Word faylingizda xodim ma'lumotlari avtomatik tushishi uchun quyidagi so'zlarni aynan <code>{% templatetag openvariable %} o'zgaruvchi {% templatetag closevariable %}</code> yoki <code>[O'ZGARUVCHI]</code> shaklida yozing. Eng yaxshi yo'l — yuqoridagi <strong>«Namunaviy shablon»</strong>ni yuklab olib, unga o'z logotipingiz va dizayningizni qo'yishdir!
+      </div>
+      <div class="row g-3">
+        <div class="col-md-4">
+          <div class="card h-100 border">
+            <div class="card-header bg-white fw-bold small text-primary"><i class="bi bi-person me-1"></i> Xodim ma'lumotlari</div>
+            <div class="card-body p-2 small">
+              <table class="table table-sm table-borderless mb-0">
+                <tr><td><code>{% templatetag openvariable %} employee_full_name {% templatetag closevariable %}</code> yoki <code>[F.I.O]</code></td><td>To'liq F.I.O</td></tr>
+                <tr><td><code>{% templatetag openvariable %} employee_short_name {% templatetag closevariable %}</code></td><td>Qisqa F.I.O (Aliyev V.)</td></tr>
+                <tr><td><code>{% templatetag openvariable %} tabel_number {% templatetag closevariable %}</code></td><td>Tabel raqami</td></tr>
+                <tr><td><code>{% templatetag openvariable %} passport {% templatetag closevariable %}</code></td><td>Pasport seriya va raqam</td></tr>
+                <tr><td><code>{% templatetag openvariable %} pinfl {% templatetag closevariable %}</code></td><td>JShShIR (PINFL)</td></tr>
+                <tr><td><code>{% templatetag openvariable %} phone {% templatetag closevariable %}</code></td><td>Telefon raqami</td></tr>
+                <tr><td><code>{% templatetag openvariable %} address {% templatetag closevariable %}</code></td><td>Yashash manzili</td></tr>
+              </table>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="card h-100 border">
+            <div class="card-header bg-white fw-bold small text-success"><i class="bi bi-briefcase me-1"></i> Ish va Lavozim</div>
+            <div class="card-body p-2 small">
+              <table class="table table-sm table-borderless mb-0">
+                <tr><td><code>{% templatetag openvariable %} position {% templatetag closevariable %}</code> yoki <code>[Lavozim]</code></td><td>Lavozim nomi</td></tr>
+                <tr><td><code>{% templatetag openvariable %} department {% templatetag closevariable %}</code> yoki <code>[Bo'lim]</code></td><td>Bo'lim nomi</td></tr>
+                <tr><td><code>{% templatetag openvariable %} salary {% templatetag closevariable %}</code> yoki <code>[Maosh]</code></td><td>Maosh (raqam va so'zda)</td></tr>
+                <tr><td><code>{% templatetag openvariable %} rate {% templatetag closevariable %}</code></td><td>Stavka (1.0, 0.5)</td></tr>
+                <tr><td><code>{% templatetag openvariable %} probation_months {% templatetag closevariable %}</code></td><td>Sinov muddati (oy)</td></tr>
+                <tr><td><code>{% templatetag openvariable %} working_hours {% templatetag closevariable %}</code></td><td>Ish vaqti rejimi</td></tr>
+                <tr><td><code>{% templatetag openvariable %} vacation_days {% templatetag closevariable %}</code></td><td>Ta'til kunlari</td></tr>
+              </table>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="card h-100 border">
+            <div class="card-header bg-white fw-bold small text-info"><i class="bi bi-file-text me-1"></i> Buyruq va Tashkilot</div>
+            <div class="card-body p-2 small">
+              <table class="table table-sm table-borderless mb-0">
+                <tr><td><code>{% templatetag openvariable %} order_number {% templatetag closevariable %}</code></td><td>Buyruq raqami</td></tr>
+                <tr><td><code>{% templatetag openvariable %} order_date {% templatetag closevariable %}</code> yoki <code>[Sana]</code></td><td>Buyruq sanasi (o'zbekcha)</td></tr>
+                <tr><td><code>{% templatetag openvariable %} basis {% templatetag closevariable %}</code></td><td>Buyruq asosi</td></tr>
+                <tr><td><code>{% templatetag openvariable %} contract_number {% templatetag closevariable %}</code></td><td>Shartnoma raqami</td></tr>
+                <tr><td><code>{% templatetag openvariable %} org_name {% templatetag closevariable %}</code></td><td>Korxona nomi</td></tr>
+                <tr><td><code>{% templatetag openvariable %} org_leader_title {% templatetag closevariable %}</code></td><td>Rahbar lavozimi</td></tr>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Shablonlar Toifalari Tablari -->
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-header bg-white border-0 pt-3 pb-0">
+    <ul class="nav nav-tabs card-header-tabs" id="templateTabs" role="tablist">
+      <li class="nav-item">
+        <button class="nav-link active fw-semibold" id="tab-orders-tab" data-bs-toggle="tab" data-bs-target="#tab-orders" type="button">
+          <i class="bi bi-file-text-fill text-primary me-1"></i> Buyruqlar Shablonlari
+          <span class="badge bg-primary-subtle text-primary ms-1">{{ order_templates|length }}</span>
+        </button>
+      </li>
+      <li class="nav-item">
+        <button class="nav-link fw-semibold" id="tab-jobdesc-tab" data-bs-toggle="tab" data-bs-target="#tab-jobdesc" type="button">
+          <i class="bi bi-file-earmark-ruled-fill text-warning me-1"></i> Lavozim Yo'riqnomalari
+          <span class="badge bg-warning-subtle text-warning ms-1">{{ job_desc_templates|length }}</span>
+        </button>
+      </li>
+      <li class="nav-item">
+        <button class="nav-link fw-semibold" id="tab-schedule-tab" data-bs-toggle="tab" data-bs-target="#tab-schedule" type="button">
+          <i class="bi bi-diagram-3-fill text-success me-1"></i> Shtat Jadvali
+          <span class="badge bg-success-subtle text-success ms-1">{{ schedule_templates|length }}</span>
+        </button>
+      </li>
+      <li class="nav-item">
+        <button class="nav-link fw-semibold" id="tab-contract-tab" data-bs-toggle="tab" data-bs-target="#tab-contract" type="button">
+          <i class="bi bi-pen-fill text-purple me-1"></i> Mehnat Shartnomasi
+          <span class="badge bg-secondary-subtle text-secondary ms-1">{{ contract_templates|length }}</span>
+        </button>
+      </li>
+    </ul>
+  </div>
+
+  <div class="card-body p-4">
+    <div class="tab-content" id="templateTabsContent">
+      
+      <!-- 1. BUYRUQLAR SHABLONLARI -->
+      <div class="tab-pane fade show active" id="tab-orders" role="tabpanel">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <p class="text-secondary small mb-0">
+            Har bir buyruq turi uchun alohida Word shabloni: Ishga qabul, ishdan bo'shatish, ta'til, safar, rag'batlantirish va boshqalar.
+          </p>
+        </div>
+        <!-- Namunaviy shablonlarni yuklab olish -->
+        <div class="alert alert-info border-0 small py-2 px-3 mb-3">
+          <i class="bi bi-lightbulb-fill me-1"></i>
+          <strong>Namunaviy shablonlar:</strong> 
+          {% templatetag openvariable %} o'zgaruvchilar {% templatetag closevariable %} to'g'ri joylashtirilib, foydalanuvchi o'z dizayni bilan qayta yuklashi mumkin.
+          <div class="mt-2 d-flex flex-wrap gap-1">
+            <a href="{% url 'download_sample_template' 'HIRE_ORDER' %}" class="btn btn-sm btn-outline-info"><i class="bi bi-file-earmark-arrow-down me-1"></i>Ishga qabul</a>
+            <a href="{% url 'download_sample_template' 'DISMISSAL_ORDER' %}" class="btn btn-sm btn-outline-info"><i class="bi bi-file-earmark-arrow-down me-1"></i>Bo'shatish</a>
+            <a href="{% url 'download_sample_template' 'TRANSFER_ORDER' %}" class="btn btn-sm btn-outline-info"><i class="bi bi-file-earmark-arrow-down me-1"></i>O'tkazish</a>
+            <a href="{% url 'download_sample_template' 'LEAVE_ORDER' %}" class="btn btn-sm btn-outline-info"><i class="bi bi-file-earmark-arrow-down me-1"></i>Ta'til</a>
+            <a href="{% url 'download_sample_template' 'TRIP_ORDER' %}" class="btn btn-sm btn-outline-info"><i class="bi bi-file-earmark-arrow-down me-1"></i>Safar</a>
+            <a href="{% url 'download_sample_template' 'BONUS_ORDER' %}" class="btn btn-sm btn-outline-info"><i class="bi bi-file-earmark-arrow-down me-1"></i>Rag'bat</a>
+            <a href="{% url 'download_sample_template' 'DISCIPLINARY_ORDER' %}" class="btn btn-sm btn-outline-info"><i class="bi bi-file-earmark-arrow-down me-1"></i>Intizomiy</a>
+            <a href="{% url 'download_sample_template' 'SALARY_ORDER' %}" class="btn btn-sm btn-outline-info"><i class="bi bi-file-earmark-arrow-down me-1"></i>Ish haqi</a>
+          </div>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0 small">
+            <thead class="table-light text-secondary">
+              <tr>
+                <th>Shablon nomi</th>
+                <th>Buyruq turi</th>
+                <th>Versiya</th>
+                <th>Holati</th>
+                <th style="width:140px;"></th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for tmpl in order_templates %}
+              <tr>
+                <td>
+                  <div class="fw-bold text-dark">{{ tmpl.name }}</div>
+                  {% if tmpl.description %}<small class="text-muted">{{ tmpl.description }}</small>{% endif %}
+                </td>
+                <td><span class="badge bg-primary-subtle text-primary border">{{ tmpl.get_template_type_display }}</span></td>
+                <td class="font-monospace">v{{ tmpl.version }}</td>
+                <td>
+                  {% if tmpl.is_active %}<span class="badge bg-success-subtle text-success">Faol</span>{% else %}<span class="badge bg-light text-muted">Arxiv</span>{% endif %}
+                </td>
+                <td class="text-end">
+                  {% if tmpl.file %}
+                  <a href="{{ tmpl.file.url }}" class="btn btn-sm btn-outline-success">
+                    <i class="bi bi-download me-1"></i> Yuklab olish
+                  </a>{% if user.can_edit %} <a href="{% url "template_update" tmpl.pk %}" class="btn btn-sm btn-outline-secondary" title="Tahrirlash"><i class="bi bi-pencil"></i></a> <a href="{% url "template_delete" tmpl.pk %}" class="btn btn-sm btn-outline-danger" title="O'chirish"><i class="bi bi-trash"></i></a>{% endif %}
+                  {% endif %}
+                </td>
+              </tr>
+              {% empty %}
+              <tr>
+                <td colspan="5" class="text-center text-muted py-4">
+                  <i class="bi bi-file-earmark-check fs-2 text-primary d-block mb-1"></i>
+                  Hozirda buyruqlar uchun tizimning standart rasmiy blankasi avtomatik ishlamoqda.<br>
+                  <small class="text-muted">O'zingizning korxona blankangizni yuklamoqchi bo'lsangiz, «Yangi Shablon Yuklash» tugmasini bosing.</small>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 2. LAVOZIM YO'RIQNOMALARI -->
+      <div class="tab-pane fade" id="tab-jobdesc" role="tabpanel">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <p class="text-secondary small mb-0">
+            Har bir lavozim (masalan: Bosh buxgalter, HR menejer, Dasturchi va b.) uchun alohida-alohida lavozim yo'riqnomalari shablonlari.
+          </p>
+        </div>
+        <div class="alert alert-warning border-0 small py-2 px-3 mb-3 d-flex justify-content-between align-items-center">
+          <div>
+            <i class="bi bi-lightbulb-fill me-1"></i>
+            <strong>Namunaviy shablon:</strong> Tayyor o'zgaruvchilarga ega namunani yuklab olib, o'z korxonangiz lavozimlariga moslab qayta yuklang.
+          </div>
+          <a href="{% url 'download_sample_template' 'JOB_DESCRIPTION' %}" class="btn btn-sm btn-outline-dark fw-semibold">
+            <i class="bi bi-file-earmark-arrow-down me-1"></i> Namunaviy Yo'riqnoma (.docx)
+          </a>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0 small">
+            <thead class="table-light text-secondary">
+              <tr>
+                <th>Shablon nomi</th>
+                <th>Tegishli Lavozim</th>
+                <th>Versiya</th>
+                <th>Holati</th>
+                <th style="width:140px;"></th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for tmpl in job_desc_templates %}
+              <tr>
+                <td>
+                  <div class="fw-bold text-dark">{{ tmpl.name }}</div>
+                  {% if tmpl.description %}<small class="text-muted">{{ tmpl.description }}</small>{% endif %}
+                </td>
+                <td>
+                  {% if tmpl.position %}
+                    <span class="badge bg-warning-subtle text-warning border">{{ tmpl.position.title }}</span>
+                  {% else %}
+                    <span class="badge bg-secondary-subtle text-secondary">Umumiy barcha lavozimlar uchun</span>
+                  {% endif %}
+                </td>
+                <td class="font-monospace">v{{ tmpl.version }}</td>
+                <td>
+                  {% if tmpl.is_active %}<span class="badge bg-success-subtle text-success">Faol</span>{% else %}<span class="badge bg-light text-muted">Arxiv</span>{% endif %}
+                </td>
+                <td class="text-end">
+                  {% if tmpl.file %}
+                  <a href="{{ tmpl.file.url }}" class="btn btn-sm btn-outline-success">
+                    <i class="bi bi-download me-1"></i> Yuklab olish
+                  </a>{% if user.can_edit %} <a href="{% url "template_update" tmpl.pk %}" class="btn btn-sm btn-outline-secondary" title="Tahrirlash"><i class="bi bi-pencil"></i></a> <a href="{% url "template_delete" tmpl.pk %}" class="btn btn-sm btn-outline-danger" title="O'chirish"><i class="bi bi-trash"></i></a>{% endif %}
+                  {% endif %}
+                </td>
+              </tr>
+              {% empty %}
+              <tr>
+                <td colspan="5" class="text-center text-muted py-4">
+                  <i class="bi bi-file-earmark-ruled fs-2 text-warning d-block mb-1"></i>
+                  Lavozim yo'riqnomalari uchun standart qonuniy blanka avtomatik generatsiya qilinmoqda.<br>
+                  <small class="text-muted">Aynan ma'lum bir lavozim uchun o'z korxonangiz yo'riqnomasini (.docx) yuklashingiz mumkin.</small>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 3. SHTAT JADVALI -->
+      <div class="tab-pane fade" id="tab-schedule" role="tabpanel">
+        <p class="text-secondary small mb-3">
+          Korxona shtat birliklari va oylik ish haqi fondini tasdiqlash uchun Word (.docx) shabloni.
+        </p>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0 small">
+            <thead class="table-light text-secondary">
+              <tr>
+                <th>Shablon nomi</th>
+                <th>Versiya</th>
+                <th>Holati</th>
+                <th style="width:140px;"></th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for tmpl in schedule_templates %}
+              <tr>
+                <td>
+                  <div class="fw-bold text-dark">{{ tmpl.name }}</div>
+                </td>
+                <td class="font-monospace">v{{ tmpl.version }}</td>
+                <td>{% if tmpl.is_active %}<span class="badge bg-success-subtle text-success">Faol</span>{% endif %}</td>
+                <td class="text-end">
+                  {% if tmpl.file %}<a href="{{ tmpl.file.url }}" class="btn btn-sm btn-outline-success"><i class="bi bi-download me-1"></i> Yuklab olish</a>{% if user.can_edit %} <a href="{% url "template_update" tmpl.pk %}" class="btn btn-sm btn-outline-secondary" title="Tahrirlash"><i class="bi bi-pencil"></i></a> <a href="{% url "template_delete" tmpl.pk %}" class="btn btn-sm btn-outline-danger" title="O'chirish"><i class="bi bi-trash"></i></a>{% endif %}{% endif %}
+                </td>
+              </tr>
+              {% empty %}
+              <tr>
+                <td colspan="4" class="text-center text-muted py-4">
+                  <i class="bi bi-diagram-3 fs-2 text-success d-block mb-1"></i>
+                  Shtat jadvali tizimdan to'g'ridan-to'g'ri chiroyli Excel (.xlsx) va Word formatlarida shakllanadi.
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 5. MEHNAT SHARTNOMASI -->
+      <div class="tab-pane fade" id="tab-contract" role="tabpanel">
+        <p class="text-secondary small mb-2">
+          Xodim bilan tuziladigan namunaviy Mehnat Shartnomasi Word (.docx) shabloni.
+        </p>
+        <div class="alert alert-secondary border-0 small py-2 px-3 mb-3 d-flex justify-content-between align-items-center">
+          <div>
+            <i class="bi bi-lightbulb-fill me-1"></i>
+            <strong>Namunaviy Mehnat Shartnomasi:</strong> O'zgaruvchilarga ega tayyor shartnoma shablonini yuklab olish.
+          </div>
+          <a href="{% url 'download_sample_template' 'CONTRACT' %}" class="btn btn-sm btn-outline-dark fw-semibold">
+            <i class="bi bi-file-earmark-arrow-down me-1"></i> Namunaviy Shartnoma (.docx)
+          </a>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0 small">
+            <thead class="table-light text-secondary">
+              <tr>
+                <th>Shablon nomi</th>
+                <th>Tegishli Lavozim</th>
+                <th>Versiya</th>
+                <th>Holati</th>
+                <th style="width:140px;"></th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for tmpl in contract_templates %}
+              <tr>
+                <td>
+                  <div class="fw-bold text-dark">{{ tmpl.name }}</div>
+                  {% if tmpl.description %}<small class="text-muted">{{ tmpl.description }}</small>{% endif %}
+                </td>
+                <td>
+                  {% if tmpl.position %}
+                    <span class="badge bg-secondary-subtle text-secondary border">{{ tmpl.position.title }}</span>
+                  {% else %}
+                    <span class="badge bg-secondary-subtle text-secondary">Umumiy barcha lavozimlar uchun</span>
+                  {% endif %}
+                </td>
+                <td class="font-monospace">v{{ tmpl.version }}</td>
+                <td>{% if tmpl.is_active %}<span class="badge bg-success-subtle text-success">Faol</span>{% else %}<span class="badge bg-light text-muted">Arxiv</span>{% endif %}</td>
+                <td class="text-end">
+                  {% if tmpl.file %}<a href="{{ tmpl.file.url }}" class="btn btn-sm btn-outline-success"><i class="bi bi-download me-1"></i> Yuklab olish</a>{% if user.can_edit %} <a href="{% url "template_update" tmpl.pk %}" class="btn btn-sm btn-outline-secondary" title="Tahrirlash"><i class="bi bi-pencil"></i></a> <a href="{% url "template_delete" tmpl.pk %}" class="btn btn-sm btn-outline-danger" title="O'chirish"><i class="bi bi-trash"></i></a>{% endif %}{% endif %}
+                </td>
+              </tr>
+              {% empty %}
+              <tr>
+                <td colspan="5" class="text-center text-muted py-4">
+                  <i class="bi bi-pen fs-2 text-secondary d-block mb-1"></i>
+                  Mehnat kodeksiga to'liq mos keluvchi standart shartnoma blankasi avtomatik ishlamoqda.<br>
+                  <small class="text-muted">Aynan ma'lum bir lavozim uchun o'z korxonangiz shartnoma shablonini (.docx) yuklashingiz mumkin.</small>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- Boshqa hujjatlar (moddiy javobgarlik, tanishish ro'yxati va h.k.) -->
+<div class="container-fluid px-0 mt-4">
+  <div class="card border-0 shadow-sm">
+    <div class="card-header bg-white py-3 border-0">
+      <h6 class="fw-bold text-dark mb-0"><i class="bi bi-files text-primary me-2"></i>Boshqa hujjat shablonlari</h6>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light text-secondary"><tr><th>Shablon nomi</th><th>Holati</th><th style="width:200px;"></th></tr></thead>
+        <tbody>
+          {% for tmpl in other_templates %}
+          <tr>
+            <td><div class="fw-bold text-dark">{{ tmpl.name }}</div>{% if tmpl.description %}<small class="text-muted">{{ tmpl.description }}</small>{% endif %}</td>
+            <td>{% if tmpl.is_active %}<span class="badge bg-success-subtle text-success">Faol</span>{% else %}<span class="badge bg-light text-muted">Faol emas</span>{% endif %}</td>
+            <td class="text-end">
+              {% if tmpl.file %}<a href="{{ tmpl.file.url }}" class="btn btn-sm btn-outline-success"><i class="bi bi-download me-1"></i> Yuklab olish</a>{% endif %}
+              {% if user.can_edit %}<a href="{% url "template_update" tmpl.pk %}" class="btn btn-sm btn-outline-secondary" title="Tahrirlash"><i class="bi bi-pencil"></i></a>
+              <a href="{% url "template_delete" tmpl.pk %}" class="btn btn-sm btn-outline-danger" title="O'chirish"><i class="bi bi-trash"></i></a>{% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="3" class="text-center text-muted py-3">Boshqa turdagi shablonlar yo'q.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Yangi shablon yuklash Modali -->
+<div class="modal fade" id="uploadModal" tabindex="-1" aria-labelledby="uploadModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold text-dark" id="uploadModalLabel">
+          <i class="bi bi-cloud-arrow-up text-primary me-2"></i>Yangi Word Shablonini Yuklash
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label fw-semibold text-dark">Shablon nomi*</label>
+            <input type="text" name="name" class="form-control" placeholder="Masalan: Bosh buxgalter lavozim yo'riqnomasi" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold text-dark">Hujjat turi*</label>
+            <select name="template_type" id="id_template_type" class="form-select" required onchange="togglePositionSelect(this.value)">
+              {% for code, label in template_types %}
+                <option value="{{ code }}">{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <!-- Faqat lavozim yo'riqnomasi tanlanganda chiqadigan maydon -->
+          <div class="mb-3 d-none" id="position_select_group">
+            <label class="form-label fw-semibold text-dark">Tegishli Lavozim (Aynan qaysi lavozim uchun?)</label>
+            <select name="position" class="form-select">
+              <option value="">-- Umumiy barcha lavozimlar uchun --</option>
+              {% for p in positions %}
+                <option value="{{ p.pk }}">{{ p.title }} ({{ p.department.short_name|default:p.department.name }})</option>
+              {% endfor %}
+            </select>
+            <small class="text-muted">Agar shablon muayyan lavozimga xos bo'lsa, uni tanlang.</small>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold text-dark">Word fayli (.docx)*</label>
+            <input type="file" name="file" class="form-control" accept=".docx" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold text-dark">Izoh / Tavsif</label>
+            <textarea name="description" class="form-control" rows="2" placeholder="Shablon haqida qisqacha ma'lumot..."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Bekor qilish</button>
+          <button type="submit" class="btn btn-primary">
+            <i class="bi bi-upload me-1"></i> Yuklash va Faollashtirish
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+function togglePositionSelect(val) {
+  const group = document.getElementById('position_select_group');
+  if (val === 'JOB_DESCRIPTION' || val === 'CONTRACT') {
+    group.classList.remove('d-none');
+  } else {
+    group.classList.add('d-none');
+  }
+}
+</script>
+{% endblock %}

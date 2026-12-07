@@ -1,0 +1,234 @@
+{% extends 'base.html' %}
+
+{% block title %}Guruh Holda Ishga Qabul Qilish - HR Yordamchisi{% endblock %}
+{% block page_title %}Guruh Holda Ishga Qabul Qilish{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-12 col-xl-11">
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-header bg-white py-3 border-0">
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+          <div>
+            <h5 class="fw-bold text-dark mb-1">
+              <i class="bi bi-people-fill text-primary me-2"></i>
+              Guruh Holda Ishga Qabul Qilish
+            </h5>
+            <p class="text-secondary small mb-0">
+              Bir kunda ishga qabul qilinayotgan bir nechta xodimni <strong>BITTA Buyruq raqami</strong> ostida
+              (1, 2, 3-band qilib) birlashtirib, yagona Word (.docx) buyruq hujjatini shakllantiradi.
+              Har bir xodim uchun alohida mehnat shartnomasi va lavozim yo'riqnomasi ham yaratiladi.
+            </p>
+          </div>
+          <a href="{% url 'employee_hire_wizard' %}" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-person-plus me-1"></i> Bitta xodim qabul qilish
+          </a>
+        </div>
+      </div>
+
+      <div class="card-body p-4 pt-2">
+        <form method="post" id="groupHireForm">
+          {% csrf_token %}
+
+          <!-- UMUMIY MA'LUMOTLAR -->
+          <div class="p-3 bg-light rounded-3 mb-4">
+            <h6 class="fw-bold text-primary mb-3">
+              <i class="bi bi-calendar-check me-1"></i> Umumiy Buyruq Ma'lumotlari
+            </h6>
+            <div class="row g-3">
+              <div class="col-12 col-md-4">
+                <label class="form-label fw-semibold text-dark small">Ishga qabul sanasi (barchasi uchun)*</label>
+                <input type="date" name="hire_date" class="form-control" value="{{ today }}" required>
+              </div>
+              <div class="col-12 col-md-4">
+                <label class="form-label fw-semibold text-dark small">Mehnat shartnomasi turi (barchasi uchun)*</label>
+                <select name="contract_type" class="form-select" required>
+                  <option value="INDEFINITE">Noma'lum muddatga (Doimiy)</option>
+                  <option value="FIXED_TERM">Muddatli mehnat shartnomasi</option>
+                </select>
+              </div>
+              <div class="col-12 col-md-4">
+                <label class="form-label fw-semibold text-dark small">Buyruq asosi (barchasi uchun)*</label>
+                <input type="text" name="order_basis" class="form-control" value="Xodimlarning arizalari va mehnat shartnomalari" required>
+              </div>
+            </div>
+          </div>
+
+          <!-- XODIMLAR RO'YXATI -->
+          <div id="employeeBlocks"></div>
+
+          <div class="d-flex justify-content-center mb-4">
+            <button type="button" class="btn btn-outline-primary" onclick="addEmployeeBlock()">
+              <i class="bi bi-plus-circle me-1"></i> Yana xodim qo'shish
+            </button>
+          </div>
+
+          <!-- Yuborish tugmasi -->
+          <div class="d-flex justify-content-between align-items-center pt-2">
+            <a href="{% url 'employee_list' %}" class="btn btn-outline-secondary">
+              <i class="bi bi-x-circle me-1"></i> Bekor qilish
+            </a>
+            <button type="submit" class="btn btn-primary btn-lg px-4 fw-semibold shadow-sm">
+              <i class="bi bi-check2-circle me-2"></i> Barchasini Bitta Buyruqqa Qabul Qilish
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Xodim bloki namunasi (JS orqali ko'paytiriladi). Diqqat: bu ichida
+     Django ikkilangan qavs sintaksisi ishlatilmaydi (server render vaqtida
+     buzilib ketmasligi uchun) — placeholder sifatida "__IDX__" ishlatiladi,
+     uni JavaScript brauzerda haqiqiy raqamga almashtiradi. -->
+<template id="employeeBlockTemplate">
+  <div class="p-3 bg-light rounded-3 mb-3 employee-block position-relative">
+    <button type="button" class="btn btn-sm btn-outline-danger position-absolute top-0 end-0 m-2 remove-block-btn" onclick="removeEmployeeBlock(this)" title="O'chirish">
+      <i class="bi bi-trash"></i>
+    </button>
+    <h6 class="fw-bold text-success mb-3 block-title">
+      <i class="bi bi-person-vcard me-1"></i> <span class="block-index">__IDX__</span>-xodim
+    </h6>
+    <div class="row g-3">
+      <div class="col-12 col-md-4">
+        <label class="form-label fw-semibold text-dark small">Familiyasi*</label>
+        <input type="text" name="last_name___IDX__" class="form-control" placeholder="Masalan: Karimov" required>
+      </div>
+      <div class="col-12 col-md-4">
+        <label class="form-label fw-semibold text-dark small">Ismi*</label>
+        <input type="text" name="first_name___IDX__" class="form-control" placeholder="Masalan: Sherzod" required>
+      </div>
+      <div class="col-12 col-md-4">
+        <label class="form-label fw-semibold text-dark small">Sharifi (Otasining ismi)</label>
+        <input type="text" name="middle_name___IDX__" class="form-control" placeholder="Masalan: Alisherovich">
+      </div>
+
+      <div class="col-6 col-md-3">
+        <label class="form-label fw-semibold text-dark small">Jinsi*</label>
+        <select name="gender___IDX__" class="form-select" required>
+          <option value="MALE">Erkak</option>
+          <option value="FEMALE">Ayol</option>
+        </select>
+      </div>
+      <div class="col-6 col-md-3">
+        <label class="form-label fw-semibold text-dark small">Tug'ilgan sanasi*</label>
+        <input type="date" name="birth_date___IDX__" class="form-control" required>
+      </div>
+      <div class="col-6 col-md-3">
+        <label class="form-label fw-semibold text-dark small">Pasport seriya va №*</label>
+        <input type="text" name="passport___IDX__" class="form-control text-uppercase" placeholder="AA1234567" maxlength="9" required>
+      </div>
+      <div class="col-6 col-md-3">
+        <label class="form-label fw-semibold text-dark small">JShShIR (PINFL - 14 raqam)*</label>
+        <input type="text" name="pinfl___IDX__" class="form-control font-monospace" placeholder="14 ta raqam" maxlength="14" minlength="14" required>
+      </div>
+
+      <div class="col-12 col-md-6">
+        <label class="form-label fw-semibold text-dark small">Telefon raqami*</label>
+        <input type="text" name="phone___IDX__" class="form-control" placeholder="+998 90 123-45-67" required>
+      </div>
+      <div class="col-12 col-md-6">
+        <label class="form-label fw-semibold text-dark small">Elektron pochta</label>
+        <input type="email" name="email___IDX__" class="form-control" placeholder="xodim@example.uz">
+      </div>
+
+      <div class="col-12">
+        <label class="form-label fw-semibold text-dark small">Yashash manzili*</label>
+        <input type="text" name="address___IDX__" class="form-control" placeholder="Toshkent sh., Chilonzor tumani..." required>
+      </div>
+
+      <div class="col-12 col-md-6">
+        <label class="form-label fw-semibold text-dark small">Ma'lumoti*</label>
+        <select name="education___IDX__" class="form-select" required>
+          {% for code, label in education_choices %}
+            <option value="{{ code }}" {% if code == 'BACHELOR' %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-12 col-md-6">
+        <label class="form-label fw-semibold text-dark small">Mutaxassisligi</label>
+        <input type="text" name="specialty___IDX__" class="form-control" placeholder="Masalan: Iqtisodchi, Muhandis...">
+      </div>
+
+      <div class="col-12 col-md-6">
+        <label class="form-label fw-semibold text-dark small">Shtat birligi (Bo'lim va Lavozim)*</label>
+        <select name="staff_unit___IDX__" class="form-select staff-unit-select" required onchange="updateSalaryField(this)">
+          <option value="">-- Lavozimni tanlang --</option>
+          {% for u in available_units %}
+            <option value="{{ u.pk }}" data-salary="{{ u.effective_salary|floatformat:"0u" }}">
+              {{ u.department.name }} — {{ u.position.title }} (Bo'sh o'rin: {{ u.vacant_quantity }}, Oklad: {{ u.salary|floatformat:"0" }} so'm)
+            </option>
+          {% endfor %}
+          {% for p in extra_positions %}
+            <option value="p{{ p.pk }}" data-salary="{{ p.base_salary|floatformat:"0u" }}">
+              {{ p.department.name }} — {{ p.title }} (shtat birligi hali yo'q — avtomatik ochiladi)
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label fw-semibold text-dark small">Oylik maoshi (so'm)</label>
+        <input type="number" name="salary___IDX__" class="form-control salary-input" placeholder="Bo'sh — lavozim okladi">
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label fw-semibold text-dark small">Stavka*</label>
+        <select name="rate___IDX__" class="form-select" required>
+          <option value="1.0">1.0</option>
+          <option value="0.75">0.75</option>
+          <option value="0.5">0.5</option>
+          <option value="0.25">0.25</option>
+        </select>
+      </div>
+      <div class="col-12 col-md-2">
+        <label class="form-label fw-semibold text-dark small">Sinov muddati (oy)</label>
+        <input type="number" name="probation_months___IDX__" class="form-control" value="{{ default_probation_months }}" min="0" max="12">
+      </div>
+    </div>
+  </div>
+</template>
+
+<script>
+let blockCount = 0;
+
+function addEmployeeBlock() {
+  blockCount += 1;
+  const tpl = document.getElementById('employeeBlockTemplate');
+  const html = tpl.innerHTML.split('__IDX__').join(String(blockCount));
+  const wrapper = document.createElement('div');
+  wrapper.innerHTML = html;
+  document.getElementById('employeeBlocks').appendChild(wrapper.firstElementChild);
+  updateBlockLabels();
+}
+
+function removeEmployeeBlock(btn) {
+  const block = btn.closest('.employee-block');
+  block.remove();
+  updateBlockLabels();
+}
+
+function updateBlockLabels() {
+  const blocks = document.querySelectorAll('#employeeBlocks .employee-block');
+  blocks.forEach((block, i) => {
+    block.querySelector('.block-index').textContent = String(i + 1);
+  });
+  const removeButtons = document.querySelectorAll('.remove-block-btn');
+  removeButtons.forEach(b => b.style.display = blocks.length > 2 ? 'inline-block' : 'none');
+}
+
+function updateSalaryField(select) {
+  const opt = select.options[select.selectedIndex];
+  const block = select.closest('.employee-block');
+  const salaryInput = block.querySelector('.salary-input');
+  if (opt && opt.dataset.salary) {
+    salaryInput.value = parseInt(opt.dataset.salary);
+  }
+}
+
+// Boshlang'ich holatda 2 ta xodim bloki bilan boshlanadi (guruh minimal 2 kishi)
+document.addEventListener('DOMContentLoaded', function () {
+  addEmployeeBlock();
+  addEmployeeBlock();
+});
+</script>
+{% endblock %}

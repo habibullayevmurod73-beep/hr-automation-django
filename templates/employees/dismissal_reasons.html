@@ -1,0 +1,128 @@
+{% extends 'base.html' %}
+
+{% block title %}Bo'shatish asoslari{% endblock %}
+{% block page_title %}Bo'shatish Asoslari (Mehnat Kodeksi){% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between mb-3">
+  <a href="{% url 'settings' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left me-1"></i> Sozlamalar</a>
+  <button type="button" class="btn btn-danger btn-sm" data-bs-toggle="modal" data-bs-target="#reasonCreateModal">
+    <i class="bi bi-plus-lg me-1"></i> Yangi asos qo'shish
+  </button>
+</div>
+
+<div class="card border-0 shadow-sm">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0 small">
+      <thead class="table-light text-secondary">
+        <tr><th>Asos nomi</th><th>Mehnat kodeksi moddasi</th><th>Holati</th><th style="width:110px;"></th></tr>
+      </thead>
+      <tbody>
+        {% for r in reasons %}
+        <tr>
+          <td>
+            <div class="fw-bold text-dark">{{ r.name }}</div>
+            {% if r.description %}<small class="text-muted">{{ r.description }}</small>{% endif %}
+          </td>
+          <td>{{ r.labor_code_article }}</td>
+          <td>{% if r.is_active %}<span class="badge bg-success-subtle text-success">Faol</span>{% else %}<span class="badge bg-light text-muted">Nofaol</span>{% endif %}</td>
+          <td class="text-end">
+            <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-1"
+                    onclick="openReasonEdit({{ r.pk }}, '{{ r.name|escapejs }}', '{{ r.labor_code_article|escapejs }}', '{{ r.description|escapejs }}', {{ r.is_active|yesno:'true,false' }})">
+              <i class="bi bi-pencil"></i>
+            </button>
+            <form method="post" action="{% url 'dismissal_reason_delete' r.pk %}" class="d-inline" onsubmit="return confirm('Ushbu asosni arxivlashni tasdiqlaysizmi?');">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-1"><i class="bi bi-trash"></i></button>
+            </form>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="4" class="text-center text-muted py-4">Hali bo'shatish asoslari kiritilmagan.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="modal fade" id="reasonCreateModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog">
+    <form method="post" action="{% url 'dismissal_reason_list' %}" class="modal-content">
+      {% csrf_token %}
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold">Yangi Bo'shatish Asosi</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Asos nomi*</label>
+          <input type="text" name="name" class="form-control" required placeholder="Masalan: Xodimning tashabbusi bilan">
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Mehnat kodeksi moddasi*</label>
+          <input type="text" name="labor_code_article" class="form-control" required placeholder="Masalan: 160-modda">
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Izoh</label>
+          <textarea name="description" class="form-control" rows="2"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Bekor qilish</button>
+        <button type="submit" class="btn btn-danger">Qo'shish</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="modal fade" id="reasonEditModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog">
+    <form method="post" id="reasonEditForm" class="modal-content">
+      {% csrf_token %}
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold">Asosni Tahrirlash</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Asos nomi*</label>
+          <input type="text" name="name" id="reasonEdit_name" class="form-control" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Mehnat kodeksi moddasi*</label>
+          <input type="text" name="labor_code_article" id="reasonEdit_article" class="form-control" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Izoh</label>
+          <textarea name="description" id="reasonEdit_description" class="form-control" rows="2"></textarea>
+        </div>
+        <div class="form-check">
+          <input type="checkbox" name="is_active" id="reasonEdit_active" class="form-check-input">
+          <label class="form-check-label" for="reasonEdit_active">Faol</label>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Bekor qilish</button>
+        <button type="submit" class="btn btn-primary">Saqlash</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  if (new URLSearchParams(window.location.search).get('open') === 'add') {
+    new bootstrap.Modal(document.getElementById('reasonCreateModal')).show();
+  }
+});
+
+function openReasonEdit(pk, name, article, description, isActive) {
+  document.getElementById('reasonEditForm').action = '/xodimlar/bostatish-asoslari/' + pk + '/tahrirlash/';
+  document.getElementById('reasonEdit_name').value = name;
+  document.getElementById('reasonEdit_article').value = article;
+  document.getElementById('reasonEdit_description').value = description;
+  document.getElementById('reasonEdit_active').checked = !!isActive;
+  new bootstrap.Modal(document.getElementById('reasonEditModal')).show();
+}
+</script>
+{% endblock %}

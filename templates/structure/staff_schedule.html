@@ -1,0 +1,170 @@
+{% extends 'base.html' %}
+
+{% block title %}Shtat Jadvali{% endblock %}
+{% block page_title %}Shtat Jadvali{% endblock %}
+
+{% block content %}
+<!-- ===================== SHTAT JADVALI: «Список работников» shaklida ===================== -->
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center border-0">
+    <h6 class="fw-bold text-dark mb-0"><i class="bi bi-list-columns-reverse text-primary me-2"></i>Shtat jadvali (xodimlar ro'yxati)</h6>
+    <div class="d-flex gap-2">
+      <a href="{% url 'staff_schedule_export_word' %}" class="btn btn-outline-primary btn-sm"><i class="bi bi-file-earmark-word me-1"></i> Word</a>
+      <a href="{% url 'staff_schedule_export_excel' %}" class="btn btn-outline-success btn-sm"><i class="bi bi-file-earmark-excel me-1"></i> Excel</a>
+    </div>
+  </div>
+  <div class="card-body pt-0">
+    <div class="text-center fw-bold small mb-3">Xodimlar ro'yxati<br>{{ roster.title }}</div>
+    {% for g in roster.groups %}
+    <div class="table-responsive mb-3">
+      <table class="table table-bordered table-sm align-middle small mb-0">
+        <thead>
+          <tr class="table-light"><th colspan="5" class="text-center">{{ g.name }}</th></tr>
+          <tr class="text-center"><th style="width:50px;">№</th><th>F.I.Sh.</th><th>Lavozim nomi</th><th style="width:140px;">Oylik maosh</th><th style="width:120px;">Qabul sanasi</th></tr>
+        </thead>
+        <tbody>
+          {% for r in g.rows %}
+          <tr><td class="text-center">{{ r.no }}</td><td>{{ r.fio }}</td><td>{{ r.position }}</td><td class="text-end">{{ r.salary_text }}</td><td class="text-center">{{ r.hire_date }}</td></tr>
+          {% endfor %}
+          <tr class="fw-bold"><td></td><td class="text-end">Jami</td><td>{{ g.total }}</td><td></td><td></td></tr>
+        </tbody>
+      </table>
+    </div>
+    {% empty %}
+    <p class="text-muted text-center py-3">Ishlayotgan xodimlar yo'q.</p>
+    {% endfor %}
+    {% if roster.groups %}
+    <table class="table table-bordered table-sm small mb-0"><tbody><tr class="fw-bold"><td style="width:50px;"></td><td class="text-end">Jami</td><td>{{ roster.total }}</td><td style="width:140px;"></td><td style="width:120px;"></td></tr></tbody></table>
+    <div class="form-text mt-2">«Jami» — stavka/xodimlar soni. Oylik: xodim qabul qilinganda yozilgan oklad, yozilmagan bo'lsa lavozim bo'yicha standart oklad.</div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- ===================== SHTAT BIRLIKLARI (vakansiyalar va fond) ===================== -->
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center border-0">
+    <h6 class="fw-bold text-dark mb-0">
+      <i class="bi bi-table text-primary me-2"></i>
+      Shtat Birliklari Jadvali — {{ today|date:"d.m.Y" }} holatiga
+    </h6>
+    <div class="d-flex gap-2">
+      <a href="{% url 'staff_units_export_excel' %}" class="btn btn-outline-success btn-sm">
+        <i class="bi bi-file-earmark-excel me-1"></i> Excel Eksport
+      </a>
+      {% if user.can_edit %}
+      <a href="{% url 'department_list' %}?open=unit" class="btn btn-primary btn-sm">
+        <i class="bi bi-plus-circle me-1"></i> Shtat birligini qo'shish
+      </a>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table table-bordered align-middle mb-0 small">
+      <thead class="table-dark text-center">
+        <tr>
+          <th rowspan="2" class="align-middle" style="width:40px;">№</th>
+          <th rowspan="2" class="align-middle text-start">Bo'lim / Lavozim</th>
+          <th colspan="3">Shtat birligi</th>
+          <th rowspan="2" class="align-middle">Oklad (so'm)</th>
+          <th rowspan="2" class="align-middle">Ustama (so'm)</th>
+          <th rowspan="2" class="align-middle">Oylik Fond (so'm)</th>
+        </tr>
+        <tr>
+          <th>Jami</th>
+          <th>Band</th>
+          <th>Bo'sh</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for d in dept_data %}
+        <!-- Bo'lim sarlavhasi -->
+        <tr class="table-light">
+          <td colspan="8" class="fw-bold text-dark py-2 ps-3">
+            <i class="bi bi-buildings text-primary me-2"></i>{{ d.dept.name }}
+          </td>
+        </tr>
+        <!-- Shtat birliklari -->
+        {% for unit in d.units %}
+        <tr>
+          <td class="text-center text-muted">{{ forloop.counter }}</td>
+          <td class="ps-4">
+            <div class="fw-medium text-dark">{{ unit.position.title }}</div>
+            {% if unit.position.category %}<small class="text-muted">{{ unit.position.category }}</small>{% endif %}
+          </td>
+          <td class="text-center fw-semibold">{{ unit.quantity }}</td>
+          <td class="text-center text-success fw-semibold">{{ unit.filled_quantity }}</td>
+          <td class="text-center {% if unit.vacant_quantity > 0 %}text-warning fw-semibold{% else %}text-muted{% endif %}">
+            {{ unit.vacant_quantity }}
+          </td>
+          <td class="text-end">{{ unit.salary|floatformat:"0" }}</td>
+          <td class="text-end">{{ unit.bonus|floatformat:"0" }}</td>
+          <td class="text-end fw-semibold">{{ unit.total_monthly_fund|floatformat:"0" }}</td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="8" class="text-center text-muted fst-italic ps-4">Shtat birliklari kiritilmagan</td>
+        </tr>
+        {% endfor %}
+        <!-- Bo'lim jami -->
+        <tr class="table-secondary fw-bold">
+          <td colspan="2" class="text-end text-secondary small pe-3">{{ d.dept.short_name|default:d.dept.name }} jami:</td>
+          <td class="text-center">{{ d.qty }}</td>
+          <td class="text-center text-success">{{ d.filled }}</td>
+          <td class="text-center text-warning">{{ d.vacant }}</td>
+          <td colspan="2" class="text-muted text-center">—</td>
+          <td class="text-end text-primary">{{ d.fund|floatformat:"0" }}</td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="8" class="text-center text-muted py-4">
+            <i class="bi bi-inbox fs-3 d-block mb-2"></i>Shtat birliklari mavjud emas.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      <!-- Umumiy JAMI -->
+      <tfoot>
+        <tr class="table-dark fw-bold text-white">
+          <td colspan="2" class="text-end pe-3 py-2">JAMI KORXONA BO'YICHA:</td>
+          <td class="text-center">{{ grand_total_qty }}</td>
+          <td class="text-center">{{ grand_total_filled }}</td>
+          <td class="text-center">{{ grand_total_vacant }}</td>
+          <td colspan="2" class="text-center">—</td>
+          <td class="text-end">{{ grand_total_fund|floatformat:"0" }} so'm</td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+
+  <!-- Statistika kartalar -->
+  <div class="card-footer bg-white border-0 py-3">
+    <div class="row g-3 text-center">
+      <div class="col-6 col-md-3">
+        <div class="p-3 bg-light rounded-3">
+          <div class="fs-4 fw-bold text-primary">{{ grand_total_qty }}</div>
+          <div class="small text-secondary">Jami Shtat Birligi</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="p-3 bg-success-subtle rounded-3">
+          <div class="fs-4 fw-bold text-success">{{ grand_total_filled }}</div>
+          <div class="small text-secondary">Band (Ishchi)</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="p-3 bg-warning-subtle rounded-3">
+          <div class="fs-4 fw-bold text-warning">{{ grand_total_vacant }}</div>
+          <div class="small text-secondary">Bo'sh (Vakansiya)</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="p-3 bg-primary-subtle rounded-3">
+          <div class="fs-4 fw-bold text-primary">{{ grand_total_fund|floatformat:"0" }}</div>
+          <div class="small text-secondary">Oylik Maosh Fondi (so'm)</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

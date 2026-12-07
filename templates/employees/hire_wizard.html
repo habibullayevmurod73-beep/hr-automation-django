@@ -1,0 +1,191 @@
+{% extends 'base.html' %}
+
+{% block title %}Yangi Xodimni Ishga Qabul Qilish - HR Yordamchisi{% endblock %}
+{% block page_title %}Xodimni Ishga Qabul Qilish (Yagona Oyna){% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-12 col-xl-10">
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-header bg-white py-3 border-0">
+        <div class="d-flex align-items-center justify-content-between">
+          <div>
+            <h5 class="fw-bold text-dark mb-1">
+              <i class="bi bi-person-plus-fill text-primary me-2"></i>
+              Yangi Xodimni Ishga Qabul Qilish
+            </h5>
+            <p class="text-secondary small mb-0">
+              Ushbu shaklni to'ldirishingiz bilan tizim avtomatik tarzda: 
+              <strong>Buyruq</strong>, <strong>Mehnat shartnomasi</strong>, <strong>Lavozim yo'riqnomasi</strong> va <strong>T-2 shaxsiy varaqasi</strong>ni Word (.docx) formatida shakllantiradi hamda shtat jadvalini yangilaydi.
+            </p>
+          </div>
+          <a href="{% url 'employee_list' %}" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-arrow-left me-1"></i> Bekor qilish
+          </a>
+        </div>
+      </div>
+
+      <div class="card-body p-4 pt-2">
+        <form method="post" id="hireForm">
+          {% csrf_token %}
+
+          <!-- 1-BO'LIM: XODIMNING SHAXSIY MA'LUMOTLARI -->
+          <div class="p-3 bg-light rounded-3 mb-4">
+            <h6 class="fw-bold text-primary mb-3">
+              <i class="bi bi-person-vcard me-1"></i> 1. Xodimning Shaxsiy Ma'lumotlari
+            </h6>
+            <div class="row g-3">
+              <div class="col-12 col-md-4">
+                <label class="form-label fw-semibold text-dark small">Familiyasi*</label>
+                <input type="text" name="last_name" class="form-control" placeholder="Masalan: Karimov" required>
+              </div>
+              <div class="col-12 col-md-4">
+                <label class="form-label fw-semibold text-dark small">Ismi*</label>
+                <input type="text" name="first_name" class="form-control" placeholder="Masalan: Sherzod" required>
+              </div>
+              <div class="col-12 col-md-4">
+                <label class="form-label fw-semibold text-dark small">Sharifi (Otasining ismi)</label>
+                <input type="text" name="middle_name" class="form-control" placeholder="Masalan: Alisherovich">
+              </div>
+
+              <div class="col-6 col-md-3">
+                <label class="form-label fw-semibold text-dark small">Jinsi*</label>
+                <select name="gender" class="form-select" required>
+                  <option value="MALE">Erkak</option>
+                  <option value="FEMALE">Ayol</option>
+                </select>
+              </div>
+              <div class="col-6 col-md-3">
+                <label class="form-label fw-semibold text-dark small">Tug'ilgan sanasi*</label>
+                <input type="date" name="birth_date" class="form-control" required>
+              </div>
+              <div class="col-6 col-md-3">
+                <label class="form-label fw-semibold text-dark small">Pasport seriya va №*</label>
+                <input type="text" name="passport" class="form-control text-uppercase" placeholder="AA1234567" maxlength="9" required>
+              </div>
+              <div class="col-6 col-md-3">
+                <label class="form-label fw-semibold text-dark small">JShShIR (PINFL - 14 raqam)*</label>
+                <input type="text" name="pinfl" class="form-control font-monospace" placeholder="14 ta raqam" maxlength="14" minlength="14" required>
+              </div>
+
+              <div class="col-12 col-md-6">
+                <label class="form-label fw-semibold text-dark small">Telefon raqami*</label>
+                <input type="text" name="phone" class="form-control" placeholder="+998 90 123-45-67" required>
+              </div>
+              <div class="col-12 col-md-6">
+                <label class="form-label fw-semibold text-dark small">Elektron pochta</label>
+                <input type="email" name="email" class="form-control" placeholder="xodim@example.uz">
+              </div>
+
+              <div class="col-12">
+                <label class="form-label fw-semibold text-dark small">Yashash manzili*</label>
+                <input type="text" name="address" class="form-control" placeholder="Toshkent sh., Chilonzor tumani..." required>
+              </div>
+
+              <div class="col-12 col-md-6">
+                <label class="form-label fw-semibold text-dark small">Ma'lumoti*</label>
+                <select name="education" class="form-select" required>
+                  {% for code, label in education_choices %}
+                    <option value="{{ code }}" {% if code == 'BACHELOR' %}selected{% endif %}>{{ label }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="col-12 col-md-6">
+                <label class="form-label fw-semibold text-dark small">Mutaxassisligi</label>
+                <input type="text" name="specialty" class="form-control" placeholder="Masalan: Iqtisodchi, Muhandis...">
+              </div>
+            </div>
+          </div>
+
+          <!-- 2-BO'LIM: ISHGA QABUL QILISH VA SHTAT BIRLIGI -->
+          <div class="p-3 bg-light rounded-3 mb-4">
+            <h6 class="fw-bold text-success mb-3">
+              <i class="bi bi-diagram-3-fill me-1"></i> 2. Ishga Qabul Qilish va Shtat Jadvali
+            </h6>
+            <div class="row g-3">
+              <div class="col-12 col-md-8">
+                <label class="form-label fw-semibold text-dark small">Shtat birligi (Bo'lim va Lavozim)*</label>
+                <select name="staff_unit" id="id_staff_unit" class="form-select" required onchange="updateStaffUnitDetails()">
+                  <option value="">-- Lavozimni tanlang --</option>
+                  {% for u in available_units %}
+                    <option value="{{ u.pk }}" data-salary="{{ u.effective_salary|floatformat:"0u" }}" data-vacant="{{ u.vacant_quantity }}">
+                      {{ u.department.name }} — {{ u.position.title }} (Bo'sh o'rin: {{ u.vacant_quantity }}, Oklad: {{ u.salary|floatformat:"0" }} so'm)
+                    </option>
+                  {% endfor %}
+                  {% for p in extra_positions %}
+                    <option value="p{{ p.pk }}" data-salary="{{ p.base_salary|floatformat:"0u" }}">
+                      {{ p.department.name }} — {{ p.title }} (shtat birligi hali yo'q — avtomatik ochiladi)
+                    </option>
+                  {% endfor %}
+                </select>
+                {% if not available_units and not extra_positions %}
+                <div class="alert alert-warning small py-2 mt-2 mb-0">
+                  Lavozim yo'q. Avval <a href="{% url 'department_list' %}" class="fw-semibold">lavozim qo'shing</a>.
+                </div>
+                {% else %}
+                <small class="text-muted" id="unit_info_text">Istalgan lavozimni tanlash mumkin. Bo'sh o'rin bo'lmasa, shtat soni avtomatik oshiriladi.</small>
+                {% endif %}
+              </div>
+              <div class="col-12 col-md-4">
+                <label class="form-label fw-semibold text-dark small">Ishga qabul sanasi*</label>
+                <input type="date" name="hire_date" class="form-control" value="{{ today }}" required>
+              </div>
+
+              <div class="col-12 col-md-4">
+                <label class="form-label fw-semibold text-dark small">Oylik maoshi (so'm)</label>
+                <input type="number" name="salary" id="id_salary" class="form-control" placeholder="Bo'sh qoldirilsa — lavozim okladi">
+              </div>
+              <div class="col-6 col-md-4">
+                <label class="form-label fw-semibold text-dark small">Stavka*</label>
+                <select name="rate" class="form-select" required>
+                  <option value="1.0">1.0 (To'liq stavka)</option>
+                  <option value="0.75">0.75 stavka</option>
+                  <option value="0.5">0.5 (Yarim stavka)</option>
+                  <option value="0.25">0.25 stavka</option>
+                </select>
+              </div>
+              <div class="col-6 col-md-4">
+                <label class="form-label fw-semibold text-dark small">Sinov muddati (oy)</label>
+                <input type="number" name="probation_months" class="form-control" value="{{ default_probation_months }}" min="0" max="12">
+              </div>
+
+              <div class="col-12 col-md-6">
+                <label class="form-label fw-semibold text-dark small">Mehnat shartnomasi turi*</label>
+                <select name="contract_type" class="form-select" required>
+                  <option value="INDEFINITE">Noma'lum muddatga (Doimiy)</option>
+                  <option value="FIXED_TERM">Muddatli mehnat shartnomasi</option>
+                </select>
+              </div>
+              <div class="col-12 col-md-6">
+                <label class="form-label fw-semibold text-dark small">Buyruq asosi*</label>
+                <input type="text" name="order_basis" class="form-control" value="Xodimning arizasi va mehnat shartnomasi" required>
+              </div>
+            </div>
+          </div>
+
+          <!-- Yuborish tugmasi -->
+          <div class="d-flex justify-content-between align-items-center pt-2">
+            <a href="{% url 'employee_list' %}" class="btn btn-outline-secondary">
+              <i class="bi bi-x-circle me-1"></i> Bekor qilish
+            </a>
+            <button type="submit" class="btn btn-primary btn-lg px-4 fw-semibold shadow-sm">
+              <i class="bi bi-check2-circle me-2"></i> Ishga Qabul Qilish va Barcha Hujjatlarni Chiqarish
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function updateStaffUnitDetails() {
+  const sel = document.getElementById('id_staff_unit');
+  const opt = sel.options[sel.selectedIndex];
+  const salaryInput = document.getElementById('id_salary');
+  if (opt && opt.dataset.salary) {
+    salaryInput.value = parseInt(opt.dataset.salary);
+  }
+}
+</script>
+{% endblock %}

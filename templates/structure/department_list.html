@@ -1,0 +1,504 @@
+{% extends 'base.html' %}
+
+{% block title %}Bo'limlar va Lavozimlar{% endblock %}
+{% block page_title %}Bo'limlar va Lavozimlar Boshqaruvi{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-end mb-3 gap-2 flex-wrap">
+  {% if user.can_edit %}
+  <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#deptCreateModal">
+    <i class="bi bi-buildings me-1"></i> Yangi Bo'lim
+  </button>
+  <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#posCreateModal">
+    <i class="bi bi-person-badge me-1"></i> Yangi Lavozim
+  </button>
+  <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#unitCreateModal">
+    <i class="bi bi-diagram-3 me-1"></i> Yangi Shtat Birligi
+  </button>
+  {% endif %}
+</div>
+
+<div class="row g-4">
+{% for d in dept_data %}
+<div class="col-12 col-lg-6">
+  <div class="card border-0 shadow-sm h-100">
+    <div class="card-header bg-white border-0 pb-0 pt-3">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <h6 class="fw-bold text-dark mb-0">
+            <i class="bi bi-buildings-fill text-primary me-2"></i>{{ d.dept.name }}
+          </h6>
+          {% if d.dept.short_name %}
+            <small class="text-muted">{{ d.dept.short_name }}</small>
+          {% endif %}
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <span class="badge bg-success-subtle text-success border">{{ d.filled_count }} band</span>
+          <span class="badge bg-warning-subtle text-warning border">{{ d.vacant_count }} bo'sh</span>
+          {% if user.can_edit %}
+          <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-1" title="Tahrirlash"
+                  onclick="openDeptEdit({{ d.dept.pk }}, '{{ d.dept.name|escapejs }}', '{{ d.dept.short_name|escapejs }}', {{ d.dept.parent_id|default_if_none:'null' }}, {{ d.dept.is_active|yesno:'true,false' }})">
+            <i class="bi bi-pencil" style="font-size:0.8rem;"></i>
+          </button>
+          <form method="post" action="{% url 'department_delete' d.dept.pk %}" class="d-inline" onsubmit="return confirm('«{{ d.dept.name|escapejs }}» bo\'limini arxivlashni tasdiqlaysizmi?');">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-1" title="O'chirish">
+              <i class="bi bi-trash" style="font-size:0.8rem;"></i>
+            </button>
+          </form>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="card-body pt-2">
+      {% if d.dept.head %}
+      <div class="d-flex align-items-center gap-2 mb-3 p-2 bg-light rounded-3">
+        <i class="bi bi-person-check-fill text-primary"></i>
+        <small class="text-secondary">Bo'lim rahbari: <strong class="text-dark">{{ d.dept.head.full_name }}</strong></small>
+      </div>
+      {% endif %}
+
+      <!-- Lavozimlar ro'yxati -->
+      {% if d.positions %}
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0 small">
+          <thead class="text-secondary border-bottom">
+            <tr>
+              <th>Lavozim</th>
+              <th class="text-center">Shtat</th>
+              <th class="text-end">Oklad</th>
+              {% if user.can_edit %}<th style="width:70px;"></th>{% endif %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for pos in d.positions %}
+            {% for unit in pos.staff_units.all %}
+            {% if not unit.is_deleted %}
+            <tr>
+              <td>
+                <div class="fw-medium text-dark">{{ pos.title }}</div>
+                {% if pos.category %}<span class="badge bg-light text-muted border" style="font-size:0.65rem;">{{ pos.category }}</span>{% endif %}
+              </td>
+              <td class="text-center">
+                <span class="{% if unit.has_vacancy %}text-warning fw-bold{% else %}text-success fw-bold{% endif %}">
+                  {{ unit.filled_quantity }}/{{ unit.quantity }}
+                </span>
+              </td>
+              <td class="text-end text-secondary">{{ unit.salary|floatformat:"0" }}</td>
+              {% if user.can_edit %}
+              <td class="text-end">
+                <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-1" title="Shtat birligini tahrirlash"
+                        onclick="openUnitEdit({{ unit.pk }}, {{ unit.quantity }}, {{ unit.salary }}, {{ unit.bonus }}, {{ unit.is_active|yesno:'true,false' }})">
+                  <i class="bi bi-pencil" style="font-size:0.75rem;"></i>
+                </button>
+                <form method="post" action="{% url 'staff_unit_delete' unit.pk %}" class="d-inline" onsubmit="return confirm('Ushbu shtat birligini arxivlashni tasdiqlaysizmi?');">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-1" title="O'chirish">
+                    <i class="bi bi-trash" style="font-size:0.75rem;"></i>
+                  </button>
+                </form>
+              </td>
+              {% endif %}
+            </tr>
+            {% endif %}
+            {% empty %}
+            <tr>
+              <td>
+                <div class="fw-medium text-dark">{{ pos.title }}</div>
+              </td>
+              <td class="text-center text-muted">—</td>
+              <td class="text-end text-secondary">{{ pos.base_salary|floatformat:"0" }}</td>
+              {% if user.can_edit %}
+              <td class="text-end">
+                <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-1" title="Lavozimni tahrirlash"
+                        onclick="openPosEdit({{ pos.pk }}, '{{ pos.title|escapejs }}', {{ pos.department_id }}, '{{ pos.category|escapejs }}', {{ pos.base_salary }}, {{ pos.is_active|yesno:'true,false' }})">
+                  <i class="bi bi-pencil" style="font-size:0.75rem;"></i>
+                </button>
+                <form method="post" action="{% url 'position_delete' pos.pk %}" class="d-inline" onsubmit="return confirm('«{{ pos.title|escapejs }}» lavozimini arxivlashni tasdiqlaysizmi?');">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-1" title="O'chirish">
+                    <i class="bi bi-trash" style="font-size:0.75rem;"></i>
+                  </button>
+                </form>
+              </td>
+              {% endif %}
+            </tr>
+            {% endfor %}
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+        <p class="text-muted small fst-italic">Bu bo'limda hali lavozimlar kiritilmagan.</p>
+      {% endif %}
+    </div>
+
+    <div class="card-footer bg-white border-0 py-2">
+      <div class="d-flex justify-content-between small text-muted">
+        <span>Jami shtat: <strong class="text-dark">{{ d.staff_count }}</strong></span>
+        <span class="{% if not d.dept.is_active %}text-danger{% else %}text-success{% endif %}">
+          {{ d.dept.is_active|yesno:"Faol,Nofaol" }}
+        </span>
+      </div>
+    </div>
+  </div>
+</div>
+{% empty %}
+<div class="col-12">
+  <div class="card border-0 shadow-sm p-5 text-center text-muted">
+    <i class="bi bi-buildings fs-1 d-block mb-2"></i>
+    <p>Bo'limlar hali kiritilmagan.</p>
+    {% if user.can_edit %}
+    <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#deptCreateModal">Bo'lim qo'shish</button>
+    {% endif %}
+  </div>
+</div>
+{% endfor %}
+</div>
+
+{% if user.can_edit %}
+<!-- ============== BO'LIM: Qo'shish modali ============== -->
+<div class="modal fade" id="deptCreateModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog">
+    <form method="post" action="{% url 'department_create' %}" class="modal-content">
+      {% csrf_token %}
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold"><i class="bi bi-buildings me-2"></i>Yangi Bo'lim Qo'shish</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Bo'lim nomi*</label>
+          <input type="text" name="name" class="form-control" required placeholder="Masalan: Buxgalteriya">
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Qisqa nomi</label>
+          <input type="text" name="short_name" class="form-control" placeholder="Masalan: Bux">
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Hujjatlardagi nomi (shtat ro'yxati sarlavhasi)</label>
+          <input type="text" name="document_name" id="deptCreate_document_name" class="form-control" placeholder="Masalan: Boshqaruv xodimlari">
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Yuqori bo'lim</label>
+          <select name="parent" class="form-select">
+            <option value="">-- Yo'q (asosiy bo'lim) --</option>
+            {% for dep in all_departments %}
+              <option value="{{ dep.pk }}">{{ dep.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Bekor qilish</button>
+        <button type="submit" class="btn btn-primary">Qo'shish</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ============== BO'LIM: Tahrirlash modali ============== -->
+<div class="modal fade" id="deptEditModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog">
+    <form method="post" id="deptEditForm" class="modal-content">
+      {% csrf_token %}
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold"><i class="bi bi-pencil me-2"></i>Bo'limni Tahrirlash</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Bo'lim nomi*</label>
+          <input type="text" name="name" id="deptEdit_name" class="form-control" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Qisqa nomi</label>
+          <input type="text" name="short_name" id="deptEdit_short_name" class="form-control">
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Hujjatlardagi nomi (shtat ro'yxati sarlavhasi)</label>
+          <input type="text" name="document_name" id="deptEdit_document_name" class="form-control" placeholder="Masalan: Boshqaruv xodimlari">
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Yuqori bo'lim</label>
+          <select name="parent" id="deptEdit_parent" class="form-select">
+            <option value="">-- Yo'q (asosiy bo'lim) --</option>
+            {% for dep in all_departments %}
+              <option value="{{ dep.pk }}">{{ dep.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-check">
+          <input type="checkbox" name="is_active" id="deptEdit_is_active" class="form-check-input">
+          <label class="form-check-label" for="deptEdit_is_active">Faol</label>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Bekor qilish</button>
+        <button type="submit" class="btn btn-primary">Saqlash</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ============== LAVOZIM: Qo'shish modali ============== -->
+<div class="modal fade" id="posCreateModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog">
+    <form method="post" action="{% url 'position_create' %}" class="modal-content">
+      {% csrf_token %}
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold"><i class="bi bi-person-badge me-2"></i>Yangi Lavozim Qo'shish</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Lavozim nomi*</label>
+          <input type="text" name="title" class="form-control" required placeholder="Masalan: Bosh buxgalter">
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Bo'lim*</label>
+          <select name="department" class="form-select" required>
+            <option value="">-- Bo'limni tanlang --</option>
+            {% for dep in all_departments %}
+              <option value="{{ dep.pk }}">{{ dep.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Toifa / Razryad</label>
+          <input type="text" name="category" class="form-control">
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Shtat ro'yxatidagi tartibi</label>
+          <input type="number" min="0" name="document_order" id="posCreate_order" class="form-control" value="100">
+          <div class="form-text">Kichik raqam — ro'yxatda yuqorida.</div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Yo'riqnomasi qaysi lavozimnikidan olinsin?</label>
+          <select name="similar_position" id="posCreate_similar" class="form-select">
+            <option value="">-- Shart emas (o'z shabloni bor yoki avtomatik) --</option>
+            {% for p in all_positions %}
+              <option value="{{ p.pk }}">{{ p.title }} ({{ p.department.short_name|default:p.department.name }})</option>
+            {% endfor %}
+          </select>
+          <div class="form-text">Bu lavozim uchun alohida yo'riqnoma fayli bo'lmasa, tanlangan o'xshash lavozim yo'riqnomasidan foydalaniladi (lavozim nomi almashtiriladi).</div>
+        </div>
+        <div class="row g-2">
+          <div class="col-7">
+            <label class="form-label fw-semibold">Oklad (so'm)</label>
+            <input type="number" name="base_salary" class="form-control" value="0">
+          </div>
+          <div class="col-5">
+            <label class="form-label fw-semibold">Shtat soni</label>
+            <input type="number" step="0.25" min="0" name="staff_quantity" class="form-control" value="1">
+          </div>
+        </div>
+        <div class="form-text mt-2">Shtat soni 0 dan katta bo'lsa, shu lavozim uchun shtat birligi ham avtomatik ochiladi va xodim qabul qilishda tanlash mumkin bo'ladi.</div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Bekor qilish</button>
+        <button type="submit" class="btn btn-primary">Qo'shish</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ============== LAVOZIM: Tahrirlash modali ============== -->
+<div class="modal fade" id="posEditModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog">
+    <form method="post" id="posEditForm" class="modal-content">
+      {% csrf_token %}
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold"><i class="bi bi-pencil me-2"></i>Lavozimni Tahrirlash</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Lavozim nomi*</label>
+          <input type="text" name="title" id="posEdit_title" class="form-control" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Bo'lim*</label>
+          <select name="department" id="posEdit_department" class="form-select" required>
+            {% for dep in all_departments %}
+              <option value="{{ dep.pk }}">{{ dep.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Toifa / Razryad</label>
+          <input type="text" name="category" id="posEdit_category" class="form-control">
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Shtat ro'yxatidagi tartibi</label>
+          <input type="number" min="0" name="document_order" id="posEdit_order" class="form-control" value="100">
+          <div class="form-text">Kichik raqam — ro'yxatda yuqorida.</div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Boshlang'ich oklad (so'm)</label>
+          <input type="number" name="base_salary" id="posEdit_base_salary" class="form-control">
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Yo'riqnomasi qaysi lavozimnikidan olinsin?</label>
+          <select name="similar_position" id="posEdit_similar" class="form-select">
+            <option value="">-- Shart emas (o'z shabloni bor yoki avtomatik) --</option>
+            {% for p in all_positions %}
+              <option value="{{ p.pk }}">{{ p.title }} ({{ p.department.short_name|default:p.department.name }})</option>
+            {% endfor %}
+          </select>
+          <div class="form-text">Bu lavozim uchun alohida yo'riqnoma fayli bo'lmasa, tanlangan o'xshash lavozim yo'riqnomasidan foydalaniladi (lavozim nomi almashtiriladi).</div>
+        </div>
+        <div class="form-check">
+          <input type="checkbox" name="is_active" id="posEdit_is_active" class="form-check-input">
+          <label class="form-check-label" for="posEdit_is_active">Faol</label>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Bekor qilish</button>
+        <button type="submit" class="btn btn-primary">Saqlash</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ============== SHTAT BIRLIGI: Qo'shish modali ============== -->
+<div class="modal fade" id="unitCreateModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog">
+    <form method="post" action="{% url 'staff_unit_create' %}" class="modal-content">
+      {% csrf_token %}
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold"><i class="bi bi-diagram-3 me-2"></i>Yangi Shtat Birligi Qo'shish</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Bo'lim*</label>
+          <select name="department" class="form-select" required>
+            <option value="">-- Bo'limni tanlang --</option>
+            {% for dep in all_departments %}
+              <option value="{{ dep.pk }}">{{ dep.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Lavozim*</label>
+          <select name="position" class="form-select" required>
+            <option value="">-- Lavozimni tanlang --</option>
+            {% for pos in all_positions %}
+              <option value="{{ pos.pk }}">{{ pos.department.name }} — {{ pos.title }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="row g-2">
+          <div class="col-4">
+            <label class="form-label fw-semibold">Shtat soni*</label>
+            <input type="number" step="0.01" name="quantity" class="form-control" value="1.00" required>
+          </div>
+          <div class="col-4">
+            <label class="form-label fw-semibold">Oklad (so'm)*</label>
+            <input type="number" name="salary" class="form-control" required>
+          </div>
+          <div class="col-4">
+            <label class="form-label fw-semibold">Ustama (so'm)</label>
+            <input type="number" name="bonus" class="form-control" value="0">
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Bekor qilish</button>
+        <button type="submit" class="btn btn-primary">Qo'shish</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ============== SHTAT BIRLIGI: Tahrirlash modali ============== -->
+<div class="modal fade" id="unitEditModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog">
+    <form method="post" id="unitEditForm" class="modal-content">
+      {% csrf_token %}
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold"><i class="bi bi-pencil me-2"></i>Shtat Birligini Tahrirlash</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="row g-2">
+          <div class="col-4">
+            <label class="form-label fw-semibold">Shtat soni*</label>
+            <input type="number" step="0.01" name="quantity" id="unitEdit_quantity" class="form-control" required>
+          </div>
+          <div class="col-4">
+            <label class="form-label fw-semibold">Oklad (so'm)*</label>
+            <input type="number" name="salary" id="unitEdit_salary" class="form-control" required>
+          </div>
+          <div class="col-4">
+            <label class="form-label fw-semibold">Ustama (so'm)</label>
+            <input type="number" name="bonus" id="unitEdit_bonus" class="form-control">
+          </div>
+        </div>
+        <div class="form-check mt-3">
+          <input type="checkbox" name="is_active" id="unitEdit_is_active" class="form-check-input">
+          <label class="form-check-label" for="unitEdit_is_active">Faol</label>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Bekor qilish</button>
+        <button type="submit" class="btn btn-primary">Saqlash</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{{ similar_map|json_script:"pos-similar-data" }}
+{{ position_extra|json_script:"pos-extra-data" }}
+{{ dept_doc_names|json_script:"dept-doc-data" }}
+<script>
+const POS_SIMILAR = JSON.parse(document.getElementById('pos-similar-data').textContent);
+const POS_EXTRA = JSON.parse(document.getElementById('pos-extra-data').textContent);
+document.addEventListener('DOMContentLoaded', function () {
+  const target = new URLSearchParams(window.location.search).get('open');
+  const modalIds = { dept: 'deptCreateModal', pos: 'posCreateModal', unit: 'unitCreateModal' };
+  if (target && modalIds[target]) {
+    new bootstrap.Modal(document.getElementById(modalIds[target])).show();
+  }
+});
+
+const DEPT_DOC_NAMES = JSON.parse(document.getElementById('dept-doc-data').textContent);
+function openDeptEdit(pk, name, shortName, parentId, isActive) {
+  document.getElementById('deptEdit_document_name').value = DEPT_DOC_NAMES[pk] || '';
+  document.getElementById('deptEditForm').action = '/tuzilma/bolim/' + pk + '/tahrirlash/';
+  document.getElementById('deptEdit_name').value = name;
+  document.getElementById('deptEdit_short_name').value = shortName;
+  document.getElementById('deptEdit_parent').value = parentId || '';
+  document.getElementById('deptEdit_is_active').checked = !!isActive;
+  new bootstrap.Modal(document.getElementById('deptEditModal')).show();
+}
+
+function openPosEdit(pk, title, departmentId, category, baseSalary, isActive) {
+  document.getElementById('posEditForm').action = '/tuzilma/lavozim/' + pk + '/tahrirlash/';
+  document.getElementById('posEdit_title').value = title;
+  document.getElementById('posEdit_department').value = departmentId;
+  document.getElementById('posEdit_category').value = category;
+  document.getElementById('posEdit_base_salary').value = baseSalary;
+  document.getElementById('posEdit_is_active').checked = !!isActive;
+  document.getElementById('posEdit_similar').value = (POS_SIMILAR[pk] || '');
+  const extra = POS_EXTRA[pk] || {order: 100};
+  document.getElementById('posEdit_order').value = extra.order;
+  new bootstrap.Modal(document.getElementById('posEditModal')).show();
+}
+
+function openUnitEdit(pk, quantity, salary, bonus, isActive) {
+  document.getElementById('unitEditForm').action = '/tuzilma/shtat-birligi/' + pk + '/tahrirlash/';
+  document.getElementById('unitEdit_quantity').value = quantity;
+  document.getElementById('unitEdit_salary').value = salary;
+  document.getElementById('unitEdit_bonus').value = bonus;
+  document.getElementById('unitEdit_is_active').checked = !!isActive;
+  new bootstrap.Modal(document.getElementById('unitEditModal')).show();
+}
+</script>
+{% endif %}
+
+{% endblock %}

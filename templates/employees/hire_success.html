@@ -1,0 +1,133 @@
+{% extends 'base.html' %}
+
+{% block title %}Xodim Ishga Qabul Qilindi! - HR Yordamchisi{% endblock %}
+{% block page_title %}Ishga Qabul Qilish Muvaffaqiyatli Yakunlandi{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-12 col-lg-8">
+    <!-- Muvaffaqiyat kartochkasi -->
+    <div class="card border-0 shadow-sm text-center p-4 mb-4">
+      <div class="mb-3">
+        <div class="bg-success-subtle text-success rounded-circle d-inline-flex align-items-center justify-content-center" style="width: 72px; height: 72px;">
+          <i class="bi bi-check-lg fs-1"></i>
+        </div>
+      </div>
+      <h4 class="fw-bold text-dark mb-1">Xodim Muvaffaqiyatli Ishga Qabul Qilindi!</h4>
+      <p class="text-secondary mb-3">
+        <strong>{{ employee.full_name }}</strong> bazaga kiritildi, shtat jadvali band qilindi va barcha tegishli rasmiy hujjatlar avtomatik shakllantirildi.
+      </p>
+
+      <div class="p-3 bg-light rounded-3 text-start small mb-2 mx-auto" style="max-width: 500px;">
+        <div class="d-flex justify-content-between py-1 border-bottom">
+          <span class="text-secondary">Tabel raqami:</span>
+          <span class="fw-bold font-monospace">{{ employee.tabel_number }}</span>
+        </div>
+        <div class="d-flex justify-content-between py-1 border-bottom">
+          <span class="text-secondary">Lavozimi:</span>
+          <span class="fw-semibold text-dark">{{ employment.position.title }}</span>
+        </div>
+        <div class="d-flex justify-content-between py-1 border-bottom">
+          <span class="text-secondary">Bo'limi:</span>
+          <span class="text-dark">{{ employment.department.name }}</span>
+        </div>
+        <div class="d-flex justify-content-between py-1">
+          <span class="text-secondary">Oylik maoshi:</span>
+          <span class="fw-bold text-success">{{ employment.salary|floatformat:"0" }} so'm</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tayyorlangan Word (.docx) hujjatlar to'plami -->
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-header bg-white py-3 border-0">
+        <h6 class="fw-bold text-dark mb-0">
+          <i class="bi bi-file-earmark-word-fill text-primary me-2"></i>
+          Avtomatik Shakllantirilgan Word Hujjatlari:
+        </h6>
+      </div>
+      <div class="card-body p-0">
+        <div class="list-group list-group-flush">
+          
+          <!-- 1. Buyruq -->
+          <div class="list-group-item p-3 d-flex justify-content-between align-items-center">
+            <div class="d-flex align-items-center gap-3">
+              <div class="bg-primary-subtle text-primary p-2 rounded-3">
+                <i class="bi bi-file-text fs-4"></i>
+              </div>
+              <div>
+                <div class="fw-bold text-dark">Ishga qabul qilish buyrug'i</div>
+                <small class="text-muted">№ {{ hire_order.order_number|default:"Qoralama" }} ({{ hire_order.order_date|date:"d.m.Y" }})</small>
+              </div>
+            </div>
+            <div>
+              {% if hire_order.generated_docx %}
+                <a href="{{ hire_order.generated_docx.url }}" class="btn btn-outline-success btn-sm">
+                  <i class="bi bi-download me-1"></i> Word (.docx) yuklab olish
+                </a>
+              {% endif %}
+            </div>
+          </div>
+
+          <!-- 2. Mehnat shartnomasi -->
+          <div class="list-group-item p-3 d-flex justify-content-between align-items-center">
+            <div class="d-flex align-items-center gap-3">
+              <div class="bg-info-subtle text-info p-2 rounded-3">
+                <i class="bi bi-pen fs-4"></i>
+              </div>
+              <div>
+                <div class="fw-bold text-dark">Mehnat shartnomasi</div>
+                <small class="text-muted">№ {{ contract.contract_number }} ({{ contract.contract_date|date:"d.m.Y" }})</small>
+              </div>
+            </div>
+            <div>
+              {% if contract.generated_docx %}
+                <a href="{{ contract.generated_docx.url }}" class="btn btn-outline-success btn-sm">
+                  <i class="bi bi-download me-1"></i> Word (.docx) yuklab olish
+                </a>
+              {% endif %}
+            </div>
+          </div>
+
+          <!-- 3. Lavozim yo'riqnomasi -->
+          <div class="list-group-item p-3 d-flex justify-content-between align-items-center">
+            <div class="d-flex align-items-center gap-3">
+              <div class="bg-warning-subtle text-warning p-2 rounded-3">
+                <i class="bi bi-file-earmark-ruled fs-4"></i>
+              </div>
+              <div>
+                <div class="fw-bold text-dark">Lavozim yo'riqnomasi</div>
+                <small class="text-muted">{{ employment.position.title }} uchun maxsus blanka</small>
+              </div>
+            </div>
+            <div>
+              {% if job_desc.generated_docx %}
+                <a href="{{ job_desc.generated_docx.url }}" class="btn btn-outline-success btn-sm">
+                  <i class="bi bi-download me-1"></i> Word (.docx) yuklab olish
+                </a>
+              {% endif %}
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- Pastki harakat tugmalari -->
+    <div class="d-flex justify-content-between align-items-center">
+      <a href="{% url 'employee_list' %}" class="btn btn-outline-secondary">
+        <i class="bi bi-people me-1"></i> Xodimlar ro'yxatiga qaytish
+      </a>
+      <div class="d-flex gap-2">
+        <a href="{% url 'employee_detail' employee.pk %}" class="btn btn-primary">
+          <i class="bi bi-person-circle me-1"></i> Xodim kartochkasini ochish
+        </a>
+        <a href="{% url 'employee_hire_wizard' %}" class="btn btn-outline-primary">
+          <i class="bi bi-person-plus me-1"></i> Yana yangi xodim qo'shish
+        </a>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}

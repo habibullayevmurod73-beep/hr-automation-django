@@ -1,0 +1,220 @@
+{% extends 'base.html' %}
+
+{% block title %}Yangi Buyruq Chiqarish - HR Yordamchisi{% endblock %}
+{% block page_title %}Yangi Buyruq Chiqarish{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-12 col-xl-9">
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-header bg-white py-3 border-0">
+        <div class="d-flex align-items-center justify-content-between">
+          <h5 class="fw-bold text-dark mb-0">
+            <i class="bi bi-file-earmark-plus-fill text-primary me-2"></i>
+            Yangi Buyruq Chiqarish
+          </h5>
+          <a href="{% url 'order_list' %}" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-arrow-left me-1"></i> Bekor qilish
+          </a>
+        </div>
+      </div>
+
+      <div class="card-body p-4 pt-2">
+        <form method="post" id="issueOrderForm">
+          {% csrf_token %}
+
+          <div class="p-3 bg-light rounded-3 mb-4">
+            <div class="row g-3">
+              <div class="col-12 col-md-6">
+                <label class="form-label fw-semibold text-dark small">Buyruq turi*</label>
+                <select name="order_type" id="id_order_type" class="form-select" required onchange="toggleOrderFields(this.value)">
+                  <option value="">-- Buyruq turini tanlang --</option>
+                  <option value="DISMISSAL">Ishdan bo'shatish</option>
+                  <option value="LEAVE">Mehnat ta'tiliga chiqarish</option>
+                  <option value="LEAVE_UNPAID">Ish haqi saqlanmagan holda ta'til berish</option>
+                  <option value="TRANSFER">Boshqa lavozimga o'tkazish</option>
+                  <option value="SALARY_CHANGE">Maosh (stavka) o'zgartirish</option>
+                </select>
+              </div>
+              <div class="col-12 col-md-6">
+                <label class="form-label fw-semibold text-dark small">Xodim(lar)* <span class="badge bg-primary-subtle text-primary" id="emp_count">0 ta tanlandi</span></label>
+                <input type="text" id="emp_filter" class="form-control form-control-sm mb-1" placeholder="Qidirish: familiya yoki ism...">
+                <div class="border rounded bg-white p-2" style="max-height:190px; overflow-y:auto;" id="emp_list">
+                  {% for e in employees %}
+                    <div class="form-check emp-item">
+                      <input class="form-check-input emp-check" type="checkbox" name="employee" value="{{ e.pk }}" id="emp_{{ e.pk }}"
+                             {% if e.pk|stringformat:"s" in preselected_ids %}checked{% endif %}>
+                      <label class="form-check-label small" for="emp_{{ e.pk }}">{{ e.full_name }} <span class="text-muted">({{ e.tabel_number }})</span></label>
+                    </div>
+                  {% endfor %}
+                </div>
+                <div class="form-text" id="emp_hint">Ishdan bo'shatish va mehnat ta'tili uchun bir nechta xodimni belgilash mumkin — hammasi <strong>bitta buyruq raqami</strong> bilan chiqadi.</div>
+              </div>
+              <div class="col-12 col-md-6">
+                <label class="form-label fw-semibold text-dark small">Buyruq sanasi*</label>
+                <input type="date" name="order_date" class="form-control" value="{{ today }}" required>
+              </div>
+              <div class="col-12 col-md-6">
+                <label class="form-label fw-semibold text-dark small">Buyruq asosi</label>
+                <input type="text" name="basis" class="form-control" placeholder="Masalan: Xodimning arizasi">
+              </div>
+            </div>
+          </div>
+
+          <!-- ISHDAN BO'SHATISH -->
+          <div class="p-3 bg-danger-subtle rounded-3 mb-4 order-type-fields" id="fields-DISMISSAL" style="display:none;">
+            <h6 class="fw-bold text-danger mb-3"><i class="bi bi-person-x me-1"></i> Ishdan Bo'shatish Ma'lumotlari</h6>
+            <div class="row g-3">
+              <div class="col-12 col-md-6">
+                <label class="form-label fw-semibold text-dark small">Bo'shatilgan sana*</label>
+                <input type="date" name="dismissal_date" class="form-control">
+              </div>
+              <div class="col-12 col-md-6">
+                <label class="form-label fw-semibold text-dark small">Bo'shatish sababi</label>
+                <select name="dismissal_reason" id="dismissal_reason_select" class="form-select" onchange="toggleOtherReason(this.value)">
+                  <option value="">-- Tanlanmagan --</option>
+                  {% for r in dismissal_reasons %}
+                    <option value="{{ r.pk }}">{{ r.name }} ({{ r.labor_code_article }})</option>
+                  {% endfor %}
+                  <option value="OTHER">➕ Boshqa sabab (o'zim yozaman)</option>
+                </select>
+                <div class="form-text"><a href="{% url 'dismissal_reason_list' %}?open=add" target="_blank">Sabablar ro'yxatini boshqarish</a></div>
+              </div>
+              <div class="col-12" id="other_reason_block" style="display:none;">
+                <div class="row g-2 p-3 border rounded-3 bg-white">
+                  <div class="col-12 col-md-7">
+                    <label class="form-label fw-semibold text-dark small">Bo'shatish sababi (matn)*</label>
+                    <input type="text" name="other_reason_name" class="form-control" placeholder="Masalan: Xodimning sog'lig'i holati bo'yicha">
+                  </div>
+                  <div class="col-12 col-md-5">
+                    <label class="form-label fw-semibold text-dark small">Mehnat kodeksi moddasi</label>
+                    <input type="text" name="other_reason_article" class="form-control" placeholder="Masalan: 161-modda 2-qism 5-band">
+                  </div>
+                  <div class="col-12">
+                    <div class="form-check">
+                      <input class="form-check-input" type="checkbox" name="other_reason_save" id="other_reason_save" checked>
+                      <label class="form-check-label small" for="other_reason_save">Bu sababni keyingi safar uchun ro'yxatga saqlash</label>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="col-12">
+                <label class="form-label fw-semibold text-dark small">172-modda bo'yicha ta'til kompensatsiyasi (ixtiyoriy)</label>
+                <input type="text" name="compensation_text" class="form-control" placeholder="Masalan: (12.05.2025-01.04.2026  16 kun)">
+                <div class="form-text"><strong>Bo'sh qoldirsangiz — avtomatik hisoblanadi:</strong> ishlangan oylar × 1,75 = kun. Xodim hali ta'tilga chiqmagan bo'lsa — ishga olingan sanadan, chiqqan bo'lsa — oxirgi ta'til tugagan sanadan boshlab. O'zingiz yozsangiz, shu matn ishlatiladi.</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- MEHNAT TA'TILIGA CHIQARISH -->
+          <div class="p-3 bg-warning-subtle rounded-3 mb-4 order-type-fields" id="fields-LEAVE" style="display:none;">
+            <h6 class="fw-bold text-warning-emphasis mb-3"><i class="bi bi-calendar2-week me-1"></i> Mehnat Ta'tili Ma'lumotlari</h6>
+            <div class="row g-3">
+              <div class="col-12 col-md-4">
+                <label class="form-label fw-semibold text-dark small">Ta'til boshlanish sanasi*</label>
+                <input type="date" name="leave_start" class="form-control">
+              </div>
+              <div class="col-12 col-md-4">
+                <label class="form-label fw-semibold text-dark small">Ta'til tugash sanasi</label>
+                <input type="date" name="leave_end" class="form-control">
+              </div>
+              <div class="col-12 col-md-4">
+                <label class="form-label fw-semibold text-dark small">Ta'til turi*</label>
+                <select name="leave_type" id="id_leave_type" class="form-select">
+                  <option value="PAID">Ish haqi saqlangan holda</option>
+                  <option value="UNPAID">Ish haqi saqlanmagan holda</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- BOSHQA LAVOZIMGA O'TKAZISH -->
+          <div class="p-3 bg-info-subtle rounded-3 mb-4 order-type-fields" id="fields-TRANSFER" style="display:none;">
+            <h6 class="fw-bold text-info-emphasis mb-3"><i class="bi bi-arrow-left-right me-1"></i> Lavozimga O'tkazish Ma'lumotlari</h6>
+            <div class="row g-3">
+              <div class="col-12 col-md-6">
+                <label class="form-label fw-semibold text-dark small">O'tkazish sanasi*</label>
+                <input type="date" name="transfer_date" class="form-control">
+              </div>
+              <div class="col-12 col-md-6">
+                <label class="form-label fw-semibold text-dark small">Yangi Bo'lim va Lavozim (Shtat birligi)*</label>
+                <select name="new_staff_unit" class="form-select">
+                  <option value="">-- Lavozimni tanlang --</option>
+                  {% for u in staff_units %}
+                    <option value="{{ u.pk }}">{{ u.department.name }} — {{ u.position.title }} (Bo'sh o'rin: {{ u.vacant_quantity }})</option>
+                  {% endfor %}
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- MAOSH (STAVKA) O'ZGARTIRISH -->
+          <div class="p-3 bg-success-subtle rounded-3 mb-4 order-type-fields" id="fields-SALARY_CHANGE" style="display:none;">
+            <h6 class="fw-bold text-success-emphasis mb-3"><i class="bi bi-cash-coin me-1"></i> Maosh O'zgartirish Ma'lumotlari</h6>
+            <div class="row g-3">
+              <div class="col-12 col-md-6">
+                <label class="form-label fw-semibold text-dark small">Kuchga kirish sanasi*</label>
+                <input type="date" name="salary_change_date" class="form-control">
+              </div>
+              <div class="col-12 col-md-6">
+                <label class="form-label fw-semibold text-dark small">Yangi oylik maosh (so'm)*</label>
+                <input type="number" name="new_salary" class="form-control" placeholder="Masalan: 6000000">
+              </div>
+            </div>
+          </div>
+
+          <div class="d-flex justify-content-between align-items-center pt-2">
+            <a href="{% url 'order_list' %}" class="btn btn-outline-secondary">
+              <i class="bi bi-x-circle me-1"></i> Bekor qilish
+            </a>
+            <button type="submit" class="btn btn-primary btn-lg px-4 fw-semibold shadow-sm">
+              <i class="bi bi-check2-circle me-2"></i> Buyruqni Chiqarish
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function updateEmployeeCount() {
+  const checked = document.querySelectorAll('.emp-check:checked').length;
+  document.getElementById('emp_count').textContent = checked + ' ta tanlandi';
+  const type = document.getElementById('id_order_type').value;
+  const single = (type === 'TRANSFER' || type === 'SALARY_CHANGE');
+  const hint = document.getElementById('emp_hint');
+  const bad = single && checked > 1;
+  hint.classList.toggle('text-danger', bad);
+  if (bad) { hint.textContent = "Bu buyruq turi uchun faqat bitta xodim tanlang (lavozim/maosh har bir xodim uchun alohida)."; }
+}
+document.addEventListener('change', function (e) { if (e.target.classList && e.target.classList.contains('emp-check')) updateEmployeeCount(); });
+document.getElementById('emp_filter').addEventListener('input', function () {
+  const q = this.value.toLowerCase();
+  document.querySelectorAll('.emp-item').forEach(function (item) { item.style.display = item.textContent.toLowerCase().includes(q) ? '' : 'none'; });
+});
+document.getElementById('issueOrderForm').addEventListener('submit', function (e) {
+  if (!document.querySelector('.emp-check:checked')) { e.preventDefault(); alert('Kamida bitta xodimni tanlang.'); }
+});
+updateEmployeeCount();
+
+function toggleOtherReason(value) {
+  document.getElementById('other_reason_block').style.display = (value === 'OTHER') ? 'block' : 'none';
+}
+
+function toggleOrderFields(selectedType) {
+  updateEmployeeCount();
+  const unpaid = selectedType === 'LEAVE_UNPAID';
+  if (unpaid) { selectedType = 'LEAVE'; }
+  document.querySelectorAll('.order-type-fields').forEach(function (block) {
+    const isMatch = block.id === 'fields-' + selectedType;
+    block.style.display = isMatch ? 'block' : 'none';
+    block.querySelectorAll('input, select').forEach(function (field) {
+      field.disabled = !isMatch;
+    });
+  });
+  const lt = document.getElementById('id_leave_type');
+  if (lt && selectedType === 'LEAVE') { lt.value = unpaid ? 'UNPAID' : 'PAID'; }
+}
+</script>
+{% endblock %}

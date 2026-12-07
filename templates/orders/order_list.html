@@ -1,0 +1,317 @@
+{% extends 'base.html' %}
+
+{% block title %}Buyruqlar Reyestri - HR Yordamchisi{% endblock %}
+{% block page_title %}Buyruqlar Reyestri (Oylar bo'yicha){% endblock %}
+
+{% block content %}
+<!-- Filtr panel -->
+<div class="card border-0 shadow-sm mb-3">
+  <div class="card-body p-3">
+    <form method="get" class="row g-2 align-items-center">
+      <input type="hidden" name="view" value="{{ view_mode }}">
+      <div class="col-12 col-md-4">
+        <div class="input-group">
+          <span class="input-group-text bg-light border-end-0 text-muted"><i class="bi bi-search"></i></span>
+          <input type="text" name="q" value="{{ search_query }}" class="form-control border-start-0"
+                 placeholder="Buyruq raqami, xodim ismi...">
+        </div>
+      </div>
+      <div class="col-6 col-md-2">
+        <select name="type" class="form-select">
+          <option value="">-- Barcha turlar --</option>
+          {% for code, label in order_types %}
+            <option value="{{ code }}" {% if selected_type == code %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <select name="status" class="form-select">
+          <option value="">-- Barcha holatlar --</option>
+          {% for code, label in status_choices %}
+            <option value="{{ code }}" {% if selected_status == code %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <select name="month" class="form-select">
+          <option value="">-- Barcha oylar --</option>
+          {% for m in months_list %}
+            <option value="{{ m.month }}" {% if selected_month == m.month|stringformat:"i" %}selected{% endif %}>
+              {{ m.label }} ({{ m.count }})
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-md-2 d-flex gap-2">
+        <button type="submit" class="btn btn-primary w-100"><i class="bi bi-funnel-fill me-1"></i> Filtrlash</button>
+        <a href="{% url 'order_list' %}?view={{ view_mode }}" class="btn btn-outline-secondary" title="Tozalash"><i class="bi bi-x-circle"></i></a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Oylar bo'yicha tezkor navigatsiya (Papkalar lentasi) -->
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-body p-3">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+      <div class="d-flex align-items-center gap-2">
+        <i class="bi bi-folder-fill text-warning fs-5"></i>
+        <span class="fw-bold text-dark small text-uppercase">Har oylik buyruqlar papkalari:</span>
+      </div>
+      <div class="btn-group btn-group-sm" role="group">
+        <a href="?view=folders{% if search_query %}&q={{ search_query }}{% endif %}{% if selected_type %}&type={{ selected_type }}{% endif %}" 
+           class="btn {% if view_mode == 'folders' %}btn-primary{% else %}btn-outline-primary{% endif %}">
+          <i class="bi bi-folder-symlink-fill me-1"></i> Oylar bo'yicha papkalar
+        </a>
+        <a href="?view=table{% if search_query %}&q={{ search_query }}{% endif %}{% if selected_type %}&type={{ selected_type }}{% endif %}" 
+           class="btn {% if view_mode == 'table' %}btn-primary{% else %}btn-outline-primary{% endif %}">
+          <i class="bi bi-table me-1"></i> Yagona jadval
+        </a>
+      </div>
+    </div>
+
+    <!-- Oylar tugmalari -->
+    <div class="d-flex flex-wrap gap-1 pt-1">
+      <a href="{% url 'order_list' %}?view={{ view_mode }}" 
+         class="badge rounded-pill px-3 py-2 text-decoration-none {% if not selected_month and not selected_year %}bg-primary text-white{% else %}bg-light text-dark border{% endif %}">
+        Barcha buyruqlar ({{ total_count }})
+      </a>
+      {% for m in months_list %}
+      <a href="?year={{ m.year }}&month={{ m.month }}&view={{ view_mode }}" 
+         class="badge rounded-pill px-3 py-2 text-decoration-none {% if selected_year == m.year|stringformat:'i' and selected_month == m.month|stringformat:'i' %}bg-primary text-white{% else %}bg-light text-dark border{% endif %}">
+        <i class="bi bi-folder2 me-1 text-warning"></i> {{ m.label }} <span class="badge bg-secondary ms-1">{{ m.count }}</span>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+{% if view_mode == 'folders' and monthly_groups %}
+  <!-- ==================== 1. OYLAR BO'YICHA PAPKALAR (AKKORDEON) ==================== -->
+  <div class="accordion d-flex flex-column gap-3 mb-4" id="accordionOrders">
+    {% for group in monthly_groups %}
+    <div class="accordion-item border-0 shadow-sm rounded-3 overflow-hidden">
+      <h2 class="accordion-header" id="heading-{{ forloop.counter }}">
+        <button class="accordion-button {% if not forloop.first %}collapsed{% endif %} bg-white py-3 px-4" 
+                type="button" data-bs-toggle="collapse" data-bs-target="#collapse-{{ forloop.counter }}" 
+                aria-expanded="{% if forloop.first %}true{% else %}false{% endif %}" 
+                aria-controls="collapse-{{ forloop.counter }}">
+          <div class="d-flex justify-content-between align-items-center w-100 me-3 flex-wrap gap-2">
+            <div class="d-flex align-items-center gap-3">
+              <div class="bg-warning-subtle text-warning p-2 rounded-circle">
+                <i class="bi bi-folder-fill fs-5"></i>
+              </div>
+              <div>
+                <span class="fw-bold text-dark fs-6">{{ group.title }}</span>
+                <span class="text-secondary small ms-2">({{ group.count }} ta buyruq)</span>
+              </div>
+            </div>
+            <span class="badge bg-primary-subtle text-primary border px-2 py-1 small">
+              {{ group.year }}-yil / {{ group.month }}-oy
+            </span>
+          </div>
+        </button>
+      </h2>
+      <div id="collapse-{{ forloop.counter }}" 
+           class="accordion-collapse collapse {% if forloop.first %}show{% endif %}" 
+           aria-labelledby="heading-{{ forloop.counter }}">
+        <div class="accordion-body p-0 border-top">
+          <div class="d-flex justify-content-end px-3 py-2 bg-light border-bottom">
+            <a href="{% url 'order_month_word' group.year group.month %}" class="btn btn-sm btn-success">
+              <i class="bi bi-file-earmark-word me-1"></i> {{ group.year }}-yil {{ group.month }}-oy: barcha buyruqlar (bitta Word)
+            </a>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 small">
+              <thead class="table-light text-secondary">
+                <tr>
+                  <th style="width:130px;">Buyruq №</th>
+                  <th>Buyruq turi</th>
+                  <th>Xodim F.I.O</th>
+                  <th>Asos</th>
+                  <th>Sana</th>
+                  <th>Holati</th>
+                  <th class="text-end" style="width:180px;">Word / Tafsilot</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for order in group.orders %}
+                <tr>
+                  <td class="fw-bold font-monospace text-primary">
+                    <a href="{% url 'order_detail' order.pk %}" class="text-decoration-none">
+                      {{ order.order_number|default:"Qoralama" }}
+                    </a>
+                  </td>
+                  <td>
+                    <span class="badge bg-secondary-subtle text-secondary border">
+                      {{ order.get_order_type_display }}
+                    </span>
+                  </td>
+                  <td>
+                    {% if order.employee %}
+                      <a href="{% url 'employee_detail' order.employee.pk %}" class="fw-semibold text-dark text-decoration-none">
+                        {{ order.employee.full_name }}
+                      </a>
+                    {% else %}
+                      <span class="text-muted">—</span>
+                    {% endif %}
+                  </td>
+                  <td class="text-secondary" style="max-width:240px;">
+                    <span title="{{ order.basis }}">{{ order.basis|truncatechars:45 }}</span>
+                  </td>
+                  <td class="text-muted text-nowrap">{{ order.order_date|date:"d.m.Y" }}</td>
+                  <td>
+                    {% if order.status == 'APPROVED' %}
+                      <span class="badge bg-success-subtle text-success border border-success-subtle">Tasdiqlangan</span>
+                    {% elif order.status == 'CANCELLED' %}
+                      <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Bekor qilingan</span>
+                    {% else %}
+                      <span class="badge bg-warning-subtle text-warning border border-warning-subtle">Qoralama</span>
+                    {% endif %}
+                  </td>
+                  <td class="text-end text-nowrap">
+                    {% if order.generated_docx %}
+                      <a href="{{ order.generated_docx.url }}" class="btn btn-sm btn-outline-success py-1 px-2 me-1" title="Word faylini yuklab olish">
+                        <i class="bi bi-file-earmark-word-fill me-1"></i> .docx
+                      </a>
+                    {% endif %}
+                    <a href="{% url 'order_detail' order.pk %}" class="btn btn-sm btn-outline-primary py-1 px-2" title="Ko'rish">
+                      <i class="bi bi-eye"></i>
+                    </a>
+{% if user.can_edit %}<a href="{% url 'order_update' order.pk %}" class="btn btn-sm btn-outline-secondary py-1 px-2" title="Tahrirlash"><i class="bi bi-pencil"></i></a> <a href="{% url 'order_delete' order.pk %}" class="btn btn-sm btn-outline-danger py-1 px-2" title="O'chirish"><i class="bi bi-trash"></i></a>{% endif %}
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+{% else %}
+  <!-- ==================== 2. YAGONA JADVAL KO'RINIShI ==================== -->
+  <div class="card border-0 shadow-sm mb-4">
+    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center border-0">
+      <h6 class="fw-bold text-dark mb-0">
+        <i class="bi bi-file-text-fill text-primary me-2"></i>
+        Barcha buyruqlar ro'yxati
+        <span class="badge bg-primary-subtle text-primary ms-2">{{ total_count }} ta</span>
+      </h6>
+      {% if user.can_edit %}
+      <div class="d-flex gap-2">
+        <a href="{% url 'order_create' %}" class="btn btn-outline-secondary btn-sm" title="Oldingi (qog'ozdagi) buyruqni reyestrga qo'shish"><i class="bi bi-plus-lg me-1"></i> Qo'lda kiritish</a>
+        <a href="{% url 'order_issue' %}" class="btn btn-outline-primary btn-sm fw-semibold">
+          <i class="bi bi-file-earmark-plus me-1"></i> Boshqa Buyruq Chiqarish
+        </a>
+        <a href="{% url 'employee_hire_wizard' %}" class="btn btn-primary btn-sm fw-semibold">
+          <i class="bi bi-person-plus-fill me-1"></i> Ishga qabul qilish (Yangi)
+        </a>
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0 small">
+        <thead class="table-light text-secondary">
+          <tr>
+            <th style="width:130px;">Buyruq №</th>
+            <th>Turi</th>
+            <th>Xodim</th>
+            <th>Asos</th>
+            <th>Sana</th>
+            <th>Holati</th>
+            <th class="text-end" style="width:180px;">Amallar</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for order in page_obj %}
+          <tr>
+            <td class="fw-bold font-monospace text-primary">
+              <a href="{% url 'order_detail' order.pk %}" class="text-decoration-none">
+                {{ order.order_number|default:"Qoralama" }}
+              </a>
+            </td>
+            <td>
+              <span class="badge bg-secondary-subtle text-secondary border">
+                {{ order.get_order_type_display }}
+              </span>
+            </td>
+            <td>
+              {% if order.employee %}
+                <a href="{% url 'employee_detail' order.employee.pk %}" class="text-dark fw-medium text-decoration-none">
+                  {{ order.employee.full_name }}
+                </a>
+              {% else %}
+                <span class="text-muted">—</span>
+              {% endif %}
+            </td>
+            <td class="text-secondary" style="max-width:220px;">
+              <span title="{{ order.basis }}">{{ order.basis|truncatechars:40 }}</span>
+            </td>
+            <td class="text-muted text-nowrap">{{ order.order_date|date:"d.m.Y" }}</td>
+            <td>
+              {% if order.status == 'APPROVED' %}
+                <span class="badge bg-success-subtle text-success border border-success-subtle">Tasdiqlangan</span>
+              {% elif order.status == 'CANCELLED' %}
+                <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Bekor qilingan</span>
+              {% else %}
+                <span class="badge bg-warning-subtle text-warning border border-warning-subtle">Qoralama</span>
+              {% endif %}
+            </td>
+            <td class="text-end text-nowrap">
+              {% if order.generated_docx %}
+                <a href="{{ order.generated_docx.url }}" class="btn btn-sm btn-outline-success py-1 px-2 me-1" title="Word fayli">
+                  <i class="bi bi-file-earmark-word-fill me-1"></i> .docx
+                </a>
+              {% endif %}
+              <a href="{% url 'order_detail' order.pk %}" class="btn btn-sm btn-outline-primary py-1 px-2" title="Ko'rish">
+                <i class="bi bi-eye"></i>
+              </a>
+{% if user.can_edit %}<a href="{% url 'order_update' order.pk %}" class="btn btn-sm btn-outline-secondary py-1 px-2" title="Tahrirlash"><i class="bi bi-pencil"></i></a> <a href="{% url 'order_delete' order.pk %}" class="btn btn-sm btn-outline-danger py-1 px-2" title="O'chirish"><i class="bi bi-trash"></i></a>{% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="7" class="text-center text-muted py-4">
+              <i class="bi bi-inbox fs-2 text-secondary d-block mb-1"></i>
+              Buyruqlar topilmadi.
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Sahifalash -->
+    {% if page_obj.has_other_pages %}
+    <div class="card-footer bg-white border-0 py-3">
+      <nav aria-label="Page navigation">
+        <ul class="pagination pagination-sm justify-content-center mb-0">
+          {% if page_obj.has_previous %}
+            <li class="page-item">
+              <a class="page-link" href="?page={{ page_obj.previous_page_number }}&view={{ view_mode }}{% if search_query %}&q={{ search_query }}{% endif %}{% if selected_type %}&type={{ selected_type }}{% endif %}{% if selected_month %}&month={{ selected_month }}{% endif %}">
+                &laquo;
+              </a>
+            </li>
+          {% endif %}
+          <li class="page-item active">
+            <span class="page-link">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+          </li>
+          {% if page_obj.has_next %}
+            <li class="page-item">
+              <a class="page-link" href="?page={{ page_obj.next_page_number }}&view={{ view_mode }}{% if search_query %}&q={{ search_query }}{% endif %}{% if selected_type %}&type={{ selected_type }}{% endif %}{% if selected_month %}&month={{ selected_month }}{% endif %}">
+                &raquo;
+              </a>
+            </li>
+          {% endif %}
+        </ul>
+      </nav>
+    </div>
+    {% endif %}
+  </div>
+{% endif %}
+
+{% endblock %}

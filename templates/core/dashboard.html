@@ -1,0 +1,244 @@
+{% extends 'base.html' %}
+
+{% block title %}Bosh sahifa - Statistika{% endblock %}
+{% block page_title %}Kadrlar Boshqaruv Paneli{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+    <!-- 1. Jami xodimlar -->
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="card card-stat border-0 shadow-sm h-100 p-3">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="text-secondary small fw-medium">Jami Xodimlar</div>
+                    <div class="fs-3 fw-bold text-dark mt-1">{{ total_employees }}</div>
+                    <small class="text-success fw-semibold"><i class="bi bi-person-check-fill me-1"></i>{{ active_employees }} ta faol</small>
+                </div>
+                <div class="bg-primary-subtle text-primary p-3 rounded-4">
+                    <i class="bi bi-people-fill fs-3"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. Shtat birliklari -->
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="card card-stat stat-success border-0 shadow-sm h-100 p-3">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="text-secondary small fw-medium">Jami Shtat Birligi</div>
+                    <div class="fs-3 fw-bold text-dark mt-1">{{ total_staff }}</div>
+                    <small class="text-muted">{{ total_filled }} band / {{ fill_percentage }}%</small>
+                </div>
+                <div class="bg-success-subtle text-success p-3 rounded-4">
+                    <i class="bi bi-diagram-3-fill fs-3"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. Bo'sh ish o'rinlari (Vakansiya) -->
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="card card-stat stat-warning border-0 shadow-sm h-100 p-3">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="text-secondary small fw-medium">Bo'sh O'rinlar (Vakansiya)</div>
+                    <div class="fs-3 fw-bold text-dark mt-1">{{ total_vacant }}</div>
+                    <small class="text-warning fw-semibold">Qabul uchun mavjud</small>
+                </div>
+                <div class="bg-warning-subtle text-warning p-3 rounded-4">
+                    <i class="bi bi-briefcase-fill fs-3"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. Shu oyda harakatlar -->
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="card card-stat stat-danger border-0 shadow-sm h-100 p-3">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="text-secondary small fw-medium">Shu Oydagi Harakat</div>
+                    <div class="fs-3 fw-bold text-dark mt-1">+{{ hired_this_month }} / -{{ dismissed_this_month }}</div>
+                    <small class="text-secondary">Qabul / Bo'shatish</small>
+                </div>
+                <div class="bg-danger-subtle text-danger p-3 rounded-4">
+                    <i class="bi bi-arrow-left-right fs-3"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Shtat bandligi progress-bar -->
+<div class="card border-0 shadow-sm mb-4 p-3">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <span class="fw-semibold text-dark small"><i class="bi bi-pie-chart-fill text-primary me-2"></i>Shtat jadvali to'liqlik ko'rsatkichi</span>
+        <span class="badge bg-primary">{{ fill_percentage }}% band</span>
+    </div>
+    <div class="progress" style="height: 10px;">
+        <div class="progress-bar bg-primary" role="progressbar" style="width: {{ fill_percentage }}%;" aria-valuenow="{{ fill_percentage }}" aria-valuemin="0" aria-valuemax="100"></div>
+    </div>
+</div>
+
+<!-- 2 Ustunli asosiy blok -->
+<div class="row g-4 mb-4">
+    <!-- Chap qism: Oxirgi buyruqlar va tezkor amallar -->
+    <div class="col-12 col-lg-8">
+        <!-- Tezkor amallar -->
+        <div class="card border-0 shadow-sm mb-4 p-3">
+            <h6 class="fw-bold text-dark mb-3"><i class="bi bi-lightning-charge-fill text-warning me-2"></i>Tezkor Amallar</h6>
+            <div class="d-flex flex-wrap gap-2">
+                <a href="{% url 'employee_hire_wizard' %}" class="btn btn-primary d-flex align-items-center gap-2">
+                    <i class="bi bi-person-plus-fill"></i> Yangi Xodim Qabul Qilish
+                </a>
+                <a href="{% url 'employee_group_hire_wizard' %}" class="btn btn-outline-primary d-flex align-items-center gap-2">
+                    <i class="bi bi-people-fill"></i> Guruh Holda Qabul Qilish
+                </a>
+                <a href="{% url 'employee_import' %}" class="btn btn-outline-primary d-flex align-items-center gap-2">
+                    <i class="bi bi-file-earmark-arrow-up"></i> Excel Import
+                </a>
+                <a href="{% url 'order_issue' %}" class="btn btn-outline-primary d-flex align-items-center gap-2">
+                    <i class="bi bi-file-earmark-plus"></i> Yangi Buyruq Chiqarish
+                </a>
+                <a href="{% url 'staff_schedule' %}" class="btn btn-outline-secondary d-flex align-items-center gap-2">
+                    <i class="bi bi-table"></i> Shtat Jadvali
+                </a>
+                <a href="{% url 'employee_export_excel' %}" class="btn btn-outline-success d-flex align-items-center gap-2">
+                    <i class="bi bi-file-earmark-excel"></i> Xodimlar Eksporti
+                </a>
+            </div>
+        </div>
+
+        <!-- Oxirgi buyruqlar reyestri -->
+        <div class="card border-0 shadow-sm p-3">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="fw-bold text-dark mb-0"><i class="bi bi-file-text-fill text-primary me-2"></i>Oxirgi Buyruqlar</h6>
+                <a href="{% url 'order_list' %}" class="btn btn-sm btn-link text-decoration-none">Barchasi <i class="bi bi-arrow-right"></i></a>
+            </div>
+            {% if recent_orders %}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light text-secondary small">
+                            <tr>
+                                <th>Buyruq №</th>
+                                <th>Turi</th>
+                                <th>Xodim</th>
+                                <th>Sana</th>
+                                <th>Holati</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for order in recent_orders %}
+                            <tr>
+                                <td class="fw-bold">
+                                    <a href="{% url 'order_detail' order.pk %}" class="text-primary text-decoration-none">
+                                        {{ order.order_number|default:"Qoralama" }}
+                                    </a>
+                                </td>
+                                <td><span class="badge bg-secondary-subtle text-secondary">{{ order.get_order_type_display }}</span></td>
+                                <td>
+                                    {% if order.employee %}
+                                        <a href="{% url 'employee_detail' order.employee.pk %}" class="text-dark fw-medium text-decoration-none">
+                                            {{ order.employee.full_name }}
+                                        </a>
+                                    {% else %}
+                                        <span class="text-muted">—</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-muted small">{{ order.order_date|date:"d.m.Y" }}</td>
+                                <td>
+                                    {% if order.status == 'APPROVED' %}
+                                        <span class="badge bg-success-subtle text-success">Tasdiqlangan</span>
+                                    {% elif order.status == 'CANCELLED' %}
+                                        <span class="badge bg-danger-subtle text-danger">Bekor qilingan</span>
+                                    {% else %}
+                                        <span class="badge bg-warning-subtle text-warning">Qoralama</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="text-center text-muted py-4">
+                    <i class="bi bi-inbox fs-2 text-secondary d-block mb-2"></i>
+                    Hozircha buyruqlar mavjud emas.
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- O'ng qism: Eslatmalar, Tug'ilgan kunlar, Muddati tugayotgan shartnomalar -->
+    <div class="col-12 col-lg-4">
+        <!-- Muddati tugayotgan shartnomalar -->
+        <div class="card border-0 shadow-sm mb-4 p-3">
+            <h6 class="fw-bold text-dark mb-3"><i class="bi bi-clock-history text-danger me-2"></i>Muddati Tugayotgan Shartnomalar</h6>
+            {% if expiring_contracts %}
+                <ul class="list-group list-group-flush small">
+                    {% for c in expiring_contracts %}
+                        <li class="list-group-item px-0 py-2 d-flex justify-content-between align-items-center">
+                            <div>
+                                <div class="fw-semibold text-dark">{{ c.employee.full_name }}</div>
+                                <div class="text-muted" style="font-size: 0.75rem;">{{ c.position.title }}</div>
+                            </div>
+                            <span class="badge bg-danger-subtle text-danger">{{ c.end_date|date:"d.m.Y" }}</span>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="text-muted small mb-0">Yaqin 30 kun ichida muddati tugaydigan shartnomalar yo'q.</p>
+            {% endif %}
+        </div>
+
+        <!-- Tug'ilgan kunlar -->
+        <div class="card border-0 shadow-sm mb-4 p-3">
+            <h6 class="fw-bold text-dark mb-3"><i class="bi bi-cake2-fill text-warning me-2"></i>Shu Oydagi Tug'ilgan Kunlar</h6>
+            {% if birthdays_this_month %}
+                <ul class="list-group list-group-flush small">
+                    {% for b in birthdays_this_month %}
+                        <li class="list-group-item px-0 py-2 d-flex justify-content-between align-items-center">
+                            <div>
+                                <div class="fw-semibold text-dark">{{ b.full_name }}</div>
+                                <div class="text-muted" style="font-size: 0.75rem;">{{ b.birth_date|date:"d-F" }} ({{ b.age }} yosh)</div>
+                            </div>
+                            <span class="badge bg-warning-subtle text-warning"><i class="bi bi-balloon-fill me-1"></i>{{ b.birth_date|date:"d-M" }}</span>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="text-muted small mb-0">Shu oyda tug'ilgan kunlar mavjud emas.</p>
+            {% endif %}
+        </div>
+
+        <!-- Oxirgi audit amallari (Faqat Admin va HR uchun) -->
+        {% if user.is_admin_role %}
+        <div class="card border-0 shadow-sm p-3">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="fw-bold text-dark mb-0"><i class="bi bi-shield-check text-success me-2"></i>Audit Harakatlari</h6>
+                <a href="{% url 'audit_log' %}" class="btn btn-sm btn-link text-decoration-none p-0">Jurnal <i class="bi bi-arrow-right"></i></a>
+            </div>
+            {% if recent_audit_logs %}
+                <ul class="list-group list-group-flush small">
+                    {% for log in recent_audit_logs %}
+                        <li class="list-group-item px-0 py-2">
+                            <div class="d-flex justify-content-between">
+                                <span class="fw-semibold text-dark">{{ log.user.username|default:"Tizim" }}</span>
+                                <span class="text-muted" style="font-size: 0.7rem;">{{ log.created_at|date:"H:i, d.m" }}</span>
+                            </div>
+                            <div class="text-secondary" style="font-size: 0.8rem;">
+                                <span class="badge {% if log.action == 'CREATE' %}bg-success-subtle text-success{% elif log.action == 'DELETE' %}bg-danger-subtle text-danger{% else %}bg-info-subtle text-info{% endif %}" style="font-size: 0.65rem;">
+                                    {{ log.get_action_display }}
+                                </span>
+                                {{ log.model_name }}: {{ log.object_repr|truncatechars:25 }}
+                            </div>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

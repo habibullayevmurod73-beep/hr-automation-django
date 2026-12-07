@@ -1,0 +1,166 @@
+{% extends 'base.html' %}
+
+{% block title %}Xodimlar Ro'yxati{% endblock %}
+{% block page_title %}Xodimlar Bazasi{% endblock %}
+
+{% block content %}
+<!-- Filtrlash panel -->
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body p-3">
+        <form method="get" class="row g-2 align-items-center">
+            <div class="col-12 col-md-4">
+                <div class="input-group">
+                    <span class="input-group-text bg-light border-end-0 text-muted"><i class="bi bi-search"></i></span>
+                    <input type="text" name="q" value="{{ search_query }}" class="form-control border-start-0"
+                           placeholder="Ism, familiya, tabel raqam yoki telefon...">
+                </div>
+            </div>
+            <div class="col-6 col-md-2">
+                <select name="status" class="form-select">
+                    <option value="WORKING" {% if selected_status == 'WORKING' %}selected{% endif %}>Ishlayotganlar (faol + ta'tilda)</option>
+                    <option value="ACTIVE" {% if selected_status == 'ACTIVE' %}selected{% endif %}>Faqat faol</option>
+                    <option value="ON_LEAVE" {% if selected_status == 'ON_LEAVE' %}selected{% endif %}>Ta'tildagilar</option>
+                    <option value="DISMISSED" {% if selected_status == 'DISMISSED' %}selected{% endif %}>Bo'shatilganlar</option>
+                    <option value="ALL" {% if selected_status == 'ALL' %}selected{% endif %}>Barchasi</option>
+                </select>
+            </div>
+            <div class="col-6 col-md-3">
+                <select name="dept" class="form-select">
+                    <option value="">-- Barcha bo'limlar --</option>
+                    {% for d in departments %}
+                        <option value="{{ d.pk }}" {% if selected_dept == d.pk|stringformat:"s" %}selected{% endif %}>{{ d.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-12 col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-primary w-100"><i class="bi bi-funnel-fill me-1"></i> Filtrlash</button>
+                <a href="{% url 'employee_list' %}" class="btn btn-outline-secondary" title="Tozalash"><i class="bi bi-x-circle"></i></a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Jadval sarlavhasi -->
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center border-0">
+        <h6 class="fw-bold text-dark mb-0">
+            <i class="bi bi-person-lines-fill text-primary me-2"></i>
+            Xodimlar ro'yxati
+            <span class="badge bg-primary-subtle text-primary ms-2">{{ total_count }} ta</span>
+        </h6>
+        <div class="d-flex gap-2">
+            <a href="{% url 'employee_export_excel' %}?q={{ search_query }}&status={{ selected_status }}&dept={{ selected_dept }}" class="btn btn-outline-success btn-sm">
+                <i class="bi bi-file-earmark-excel me-1"></i> Excel Eksport
+            </a>
+            {% if user.can_edit %}
+            <a href="{% url 'employee_import' %}" class="btn btn-outline-primary btn-sm">
+                <i class="bi bi-file-earmark-arrow-up me-1"></i> Excel Import
+            </a>
+            <a href="{% url 'employee_hire_wizard' %}" class="btn btn-primary btn-sm">
+                <i class="bi bi-person-plus-fill me-1"></i> Yangi Xodim Qabul Qilish
+            </a>
+            <a href="{% url 'employee_create' %}" class="btn btn-outline-secondary btn-sm" title="Buyruqsiz, faqat xodim ma'lumotini qo'shish">
+                <i class="bi bi-plus-lg me-1"></i> Qo'lda qo'shish
+            </a>
+            <a href="{% url 'employee_group_hire_wizard' %}" class="btn btn-outline-primary btn-sm">
+                <i class="bi bi-people-fill me-1"></i> Guruh Holda Qabul Qilish
+            </a>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light text-secondary small">
+                <tr>
+                    <th style="width:50px;">#</th>
+                    <th>Tabel №</th>
+                    <th>F.I.O.</th>
+                    <th>Lavozim / Bo'lim</th>
+                    <th>Telefon</th>
+                    <th>Qabul sanasi</th>
+                    <th>Holati</th>
+                    <th style="width:130px;"></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for emp in page_obj %}
+                <tr>
+                    <td class="text-muted small">{{ forloop.counter|add:page_obj.start_index|add:"-1" }}</td>
+                    <td><span class="badge bg-light text-dark border font-monospace">{{ emp.tabel_number }}</span></td>
+                    <td>
+                        <div class="d-flex align-items-center gap-2">
+                            {% if emp.photo %}
+                                <img src="{{ emp.photo.url }}" class="rounded-circle" width="32" height="32" style="object-fit:cover;">
+                            {% else %}
+                                <div class="bg-secondary-subtle text-secondary rounded-circle d-flex align-items-center justify-content-center fw-bold" style="width:32px;height:32px;font-size:0.8rem;">
+                                    {{ emp.first_name|first }}{{ emp.last_name|first }}
+                                </div>
+                            {% endif %}
+                            <div>
+                                <div class="fw-semibold text-dark">{{ emp.full_name }}</div>
+                                <small class="text-muted" style="font-size:0.72rem;">{{ emp.gender|default:"" }}</small>
+                            </div>
+                        </div>
+                    </td>
+                    <td>
+                        {% with curr=emp.current_employment %}
+                            {% if curr %}
+                                <div class="fw-medium text-dark" style="font-size:0.85rem;">{{ curr.position.title }}</div>
+                                <small class="text-muted">{{ curr.department.short_name|default:curr.department.name }}</small>
+                            {% else %}
+                                <span class="text-muted small">—</span>
+                            {% endif %}
+                        {% endwith %}
+                    </td>
+                    <td class="text-secondary small">{{ emp.phone|default:"—" }}</td>
+                    <td class="text-muted small">{{ emp.hire_date|date:"d.m.Y"|default:"—" }}</td>
+                    <td>
+                        {% if emp.status == 'ACTIVE' %}
+                            <span class="badge bg-success-subtle text-success border border-success-subtle">Faol</span>
+                        {% elif emp.status == 'ON_LEAVE' %}
+                            <span class="badge bg-info-subtle text-info border border-info-subtle">Ta'tilda</span>
+                        {% elif emp.status == 'DISMISSED' %}
+                            <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Bo'shatilgan</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <a href="{% url 'employee_detail' emp.pk %}" class="btn btn-sm btn-outline-primary" title="Batafsil">
+                            <i class="bi bi-eye"></i>
+                        </a>
+                        {% if user.can_edit %}
+                        <a href="{% url 'employee_update' emp.pk %}" class="btn btn-sm btn-outline-secondary" title="Tahrirlash"><i class="bi bi-pencil"></i></a>
+                        <a href="{% url 'employee_delete' emp.pk %}" class="btn btn-sm btn-outline-danger" title="O'chirish"><i class="bi bi-trash"></i></a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="8" class="text-center text-muted py-5">
+                        <i class="bi bi-person-slash fs-2 text-secondary d-block mb-2"></i>
+                        <div>Mezon bo'yicha xodimlar topilmadi.</div>
+                        <a href="{% url 'employee_list' %}" class="btn btn-sm btn-outline-primary mt-2">Filterni tozalash</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Sahifalash -->
+    {% if page_obj.has_other_pages %}
+    <div class="card-footer bg-white py-3 d-flex justify-content-between align-items-center border-0">
+        <small class="text-muted">{{ page_obj.start_index }}–{{ page_obj.end_index }} / {{ total_count }} ta xodim</small>
+        <ul class="pagination pagination-sm mb-0">
+            {% if page_obj.has_previous %}
+                <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}&q={{ search_query }}&status={{ selected_status }}&dept={{ selected_dept }}">&laquo; Oldingi</a></li>
+            {% endif %}
+            <li class="page-item active"><span class="page-link">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span></li>
+            {% if page_obj.has_next %}
+                <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}&q={{ search_query }}&status={{ selected_status }}&dept={{ selected_dept }}">Keyingi &raquo;</a></li>
+            {% endif %}
+        </ul>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

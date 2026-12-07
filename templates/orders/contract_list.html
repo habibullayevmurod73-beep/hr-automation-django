@@ -1,0 +1,248 @@
+{% extends 'base.html' %}
+
+{% block title %}Mehnat Shartnomalari - HR Yordamchisi{% endblock %}
+{% block page_title %}Mehnat Shartnomalari (Oylar bo'yicha){% endblock %}
+
+{% block content %}
+<!-- Qidiruv paneli -->
+<div class="card border-0 shadow-sm mb-3">
+  <div class="card-body p-3">
+    <form method="get" class="row g-2 align-items-center">
+      <input type="hidden" name="view" value="{{ view_mode }}">
+      <div class="col-12 col-md-4">
+        <div class="input-group">
+          <span class="input-group-text bg-light border-end-0 text-muted"><i class="bi bi-search"></i></span>
+          <input type="text" name="q" value="{{ search_query }}" class="form-control border-start-0"
+                 placeholder="Shartnoma raqami, xodim familiyasi...">
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <select name="type" class="form-select">
+          <option value="">-- Barcha shartnoma turlari --</option>
+          <option value="INDEFINITE" {% if selected_type == 'INDEFINITE' %}selected{% endif %}>Noma'lum muddatga</option>
+          <option value="FIXED_TERM" {% if selected_type == 'FIXED_TERM' %}selected{% endif %}>Muddatli</option>
+        </select>
+      </div>
+      <div class="col-6 col-md-3">
+        <select name="month" class="form-select">
+          <option value="">-- Barcha oylar --</option>
+          {% for m in months_list %}
+            <option value="{{ m.month }}" {% if selected_month == m.month|stringformat:"i" %}selected{% endif %}>
+              {{ m.label }} ({{ m.count }})
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-12 col-md-2 d-flex gap-2">
+        <button type="submit" class="btn btn-primary w-100"><i class="bi bi-funnel-fill me-1"></i> Filtrlash</button>
+        <a href="{% url 'contract_list' %}?view={{ view_mode }}" class="btn btn-outline-secondary" title="Tozalash"><i class="bi bi-x-circle"></i></a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Oylar bo'yicha navigatsiya lentalari -->
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-body p-3">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+      <div class="d-flex align-items-center gap-2">
+        <i class="bi bi-folder-fill text-purple fs-5"></i>
+        <span class="fw-bold text-dark small text-uppercase">Har oylik shartnomalar papkalari:</span>
+      </div>
+      <div class="btn-group btn-group-sm" role="group">
+        <a href="?view=folders{% if search_query %}&q={{ search_query }}{% endif %}{% if selected_type %}&type={{ selected_type }}{% endif %}" 
+           class="btn {% if view_mode == 'folders' %}btn-primary{% else %}btn-outline-primary{% endif %}">
+          <i class="bi bi-folder-symlink-fill me-1"></i> Oylar bo'yicha papkalar
+        </a>
+        <a href="?view=table{% if search_query %}&q={{ search_query }}{% endif %}{% if selected_type %}&type={{ selected_type }}{% endif %}" 
+           class="btn {% if view_mode == 'table' %}btn-primary{% else %}btn-outline-primary{% endif %}">
+          <i class="bi bi-table me-1"></i> Yagona jadval
+        </a>
+      </div>
+    </div>
+
+    <!-- Oylar tugmalari -->
+    <div class="d-flex flex-wrap gap-1 pt-1">
+      <a href="{% url 'contract_list' %}?view={{ view_mode }}" 
+         class="badge rounded-pill px-3 py-2 text-decoration-none {% if not selected_month and not selected_year %}bg-primary text-white{% else %}bg-light text-dark border{% endif %}">
+        Barcha shartnomalar ({{ total_count }})
+      </a>
+      {% for m in months_list %}
+      <a href="?year={{ m.year }}&month={{ m.month }}&view={{ view_mode }}" 
+         class="badge rounded-pill px-3 py-2 text-decoration-none {% if selected_year == m.year|stringformat:'i' and selected_month == m.month|stringformat:'i' %}bg-primary text-white{% else %}bg-light text-dark border{% endif %}">
+        <i class="bi bi-folder2 me-1 text-purple"></i> {{ m.label }} <span class="badge bg-secondary ms-1">{{ m.count }}</span>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+{% if view_mode == 'folders' and monthly_groups %}
+  <!-- ==================== 1. OYLAR BO'YICHA PAPKALAR ==================== -->
+  <div class="accordion d-flex flex-column gap-3 mb-4" id="accordionContracts">
+    {% for group in monthly_groups %}
+    <div class="accordion-item border-0 shadow-sm rounded-3 overflow-hidden">
+      <h2 class="accordion-header" id="heading-c-{{ forloop.counter }}">
+        <button class="accordion-button {% if not forloop.first %}collapsed{% endif %} bg-white py-3 px-4" 
+                type="button" data-bs-toggle="collapse" data-bs-target="#collapse-c-{{ forloop.counter }}" 
+                aria-expanded="{% if forloop.first %}true{% else %}false{% endif %}" 
+                aria-controls="collapse-c-{{ forloop.counter }}">
+          <div class="d-flex justify-content-between align-items-center w-100 me-3 flex-wrap gap-2">
+            <div class="d-flex align-items-center gap-3">
+              <div class="bg-purple-subtle text-purple p-2 rounded-circle">
+                <i class="bi bi-folder-fill fs-5"></i>
+              </div>
+              <div>
+                <span class="fw-bold text-dark fs-6">{{ group.title }}</span>
+                <span class="text-secondary small ms-2">({{ group.count }} ta shartnoma)</span>
+              </div>
+            </div>
+            <span class="badge bg-purple-subtle text-purple border px-2 py-1 small">
+              {{ group.year }}-yil / {{ group.month }}-oy
+            </span>
+          </div>
+        </button>
+      </h2>
+      <div id="collapse-c-{{ forloop.counter }}" 
+           class="accordion-collapse collapse {% if forloop.first %}show{% endif %}" 
+           aria-labelledby="heading-c-{{ forloop.counter }}">
+        <div class="accordion-body p-0 border-top">
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 small">
+              <thead class="table-light text-secondary">
+                <tr>
+                  <th style="width:140px;">Shartnoma №</th>
+                  <th>Sana</th>
+                  <th>Xodim F.I.O</th>
+                  <th>Bo'lim va Lavozim</th>
+                  <th>Oylik Maoshi</th>
+                  <th>Turi</th>
+                  <th class="text-end" style="width:160px;">Word / Ko'rish</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for c in group.contracts %}
+                <tr>
+                  <td class="fw-bold font-monospace text-primary">
+                    <a href="{% url 'contract_detail' c.pk %}" class="text-decoration-none">
+                      № {{ c.contract_number }}
+                    </a>
+                  </td>
+                  <td class="text-muted text-nowrap">{{ c.contract_date|date:"d.m.Y" }}</td>
+                  <td>
+                    <a href="{% url 'employee_detail' c.employee.pk %}" class="fw-semibold text-dark text-decoration-none">
+                      {{ c.employee.full_name }}
+                    </a>
+                  </td>
+                  <td>
+                    <span class="text-dark">{{ c.employment.position.title }}</span>
+                    <br><small class="text-muted">{{ c.employment.department.name }}</small>
+                  </td>
+                  <td class="fw-bold text-dark text-nowrap">
+                    {{ c.salary|floatformat:0 }} so'm
+                  </td>
+                  <td>
+                    <span class="badge {% if c.contract_type == 'INDEFINITE' %}bg-success-subtle text-success{% else %}bg-warning-subtle text-warning{% endif %} border">
+                      {{ c.get_contract_type_display|default:c.contract_type }}
+                    </span>
+                  </td>
+                  <td class="text-end text-nowrap">
+                    {% if c.generated_docx %}
+                      <a href="{{ c.generated_docx.url }}" class="btn btn-sm btn-outline-success py-1 px-2 me-1" title="Word fayli">
+                        <i class="bi bi-file-earmark-word-fill me-1"></i> .docx
+                      </a>
+                    {% endif %}
+                    <a href="{% url 'contract_detail' c.pk %}" class="btn btn-sm btn-outline-primary py-1 px-2" title="Ko'rish">
+                      <i class="bi bi-eye"></i>
+                    </a>
+{% if user.can_edit %}<a href="{% url 'contract_update' c.pk %}" class="btn btn-sm btn-outline-secondary py-1 px-2" title="Tahrirlash"><i class="bi bi-pencil"></i></a> <a href="{% url 'contract_delete' c.pk %}" class="btn btn-sm btn-outline-danger py-1 px-2" title="O'chirish"><i class="bi bi-trash"></i></a>{% endif %}
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+{% else %}
+  <!-- ==================== 2. YAGONA JADVAL ==================== -->
+  <div class="card border-0 shadow-sm mb-4">
+    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center border-0">
+      <h6 class="fw-bold text-dark mb-0">
+        <i class="bi bi-pen-fill text-primary me-2"></i>
+        Barcha Mehnat Shartnomalari
+        <span class="badge bg-primary-subtle text-primary ms-2">{{ total_count }} ta</span>
+      </h6>
+      {% if user.can_edit %}<a href="{% url 'contract_create' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-plus-lg me-1"></i> Qo'lda kiritish</a>{% endif %}
+    </div>
+
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0 small">
+        <thead class="table-light text-secondary">
+          <tr>
+            <th style="width:140px;">Shartnoma №</th>
+            <th>Sana</th>
+            <th>Xodim</th>
+            <th>Bo'lim va Lavozim</th>
+            <th>Oylik Maoshi</th>
+            <th>Turi</th>
+            <th class="text-end" style="width:160px;">Amallar</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in page_obj %}
+          <tr>
+            <td class="fw-bold font-monospace text-primary">
+              <a href="{% url 'contract_detail' c.pk %}" class="text-decoration-none">
+                № {{ c.contract_number }}
+              </a>
+            </td>
+            <td class="text-muted text-nowrap">{{ c.contract_date|date:"d.m.Y" }}</td>
+            <td>
+              <a href="{% url 'employee_detail' c.employee.pk %}" class="fw-semibold text-dark text-decoration-none">
+                {{ c.employee.full_name }}
+              </a>
+            </td>
+            <td>
+              <span class="text-dark">{{ c.employment.position.title }}</span>
+              <br><small class="text-muted">{{ c.employment.department.name }}</small>
+            </td>
+            <td class="fw-bold text-dark text-nowrap">
+              {{ c.salary|floatformat:0 }} so'm
+            </td>
+            <td>
+              <span class="badge {% if c.contract_type == 'INDEFINITE' %}bg-success-subtle text-success{% else %}bg-warning-subtle text-warning{% endif %} border">
+                {{ c.get_contract_type_display|default:c.contract_type }}
+              </span>
+            </td>
+            <td class="text-end text-nowrap">
+              {% if c.generated_docx %}
+                <a href="{{ c.generated_docx.url }}" class="btn btn-sm btn-outline-success py-1 px-2 me-1" title="Word fayli">
+                  <i class="bi bi-file-earmark-word-fill me-1"></i> .docx
+                </a>
+              {% endif %}
+              <a href="{% url 'contract_detail' c.pk %}" class="btn btn-sm btn-outline-primary py-1 px-2" title="Ko'rish">
+                <i class="bi bi-eye"></i>
+              </a>
+{% if user.can_edit %}<a href="{% url 'contract_update' c.pk %}" class="btn btn-sm btn-outline-secondary py-1 px-2" title="Tahrirlash"><i class="bi bi-pencil"></i></a> <a href="{% url 'contract_delete' c.pk %}" class="btn btn-sm btn-outline-danger py-1 px-2" title="O'chirish"><i class="bi bi-trash"></i></a>{% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="7" class="text-center text-muted py-4">
+              <i class="bi bi-inbox fs-2 text-secondary d-block mb-1"></i>
+              Mehnat shartnomalari topilmadi.
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endif %}
+
+{% endblock %}

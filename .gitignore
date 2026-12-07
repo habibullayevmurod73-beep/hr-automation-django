@@ -1,0 +1,51 @@
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# --- Virtual environments ---
+venv/
+.venv/
+env/
+
+# --- Secrets ---
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+
+# --- Databases ---
+*.db
+*.sqlite3
+*.db-journal
+*.db-wal
+*.db-shm
+
+# --- Backups, archives, logs ---
+backups/
+*backup*/
+*.zip
+*.rar
+*.log
+
+# --- IDE / OS ---
+.vscode/
+.idea/
+.agent/
+.gemini/
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# --- HR yordamchisi ---
+# Generated documents contain employee personal data (passport, PINFL)
+media/
+staticfiles/
+d.zip
+
+# Internal report with company details
+HISOBOT.md

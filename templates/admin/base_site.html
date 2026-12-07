@@ -1,0 +1,16 @@
+{% extends "admin/base.html" %}
+
+{% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | {{ site_title|default:_('Django site admin') }}{% endblock %}
+
+{% block branding %}
+<div id="site-name" style="display: flex; align-items: center; gap: 20px;">
+    <a href="{% url 'admin:index' %}" style="font-weight: 700; font-size: 1.15rem; color: #fff; text-decoration: none;">
+        {{ site_header|default:_('Django administration') }}
+    </a>
+    <a href="/" style="background: #2563eb; color: #ffffff; padding: 6px 14px; border-radius: 6px; font-size: 0.85rem; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 2px 4px rgba(0,0,0,0.2);">
+        ← Asosiy Kadrlar Dasturiga O'tish (Dashboard)
+    </a>
+</div>
+{% endblock %}
+
+{% block nav-global %}{% endblock %}

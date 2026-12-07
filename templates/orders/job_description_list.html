@@ -1,0 +1,221 @@
+{% extends 'base.html' %}
+
+{% block title %}Lavozim Yo'riqnomalari - HR Yordamchisi{% endblock %}
+{% block page_title %}Lavozim Yo'riqnomalari (Bo'limlar bo'yicha){% endblock %}
+
+{% block content %}
+<!-- Filtrlash paneli -->
+<div class="card border-0 shadow-sm mb-3">
+  <div class="card-body p-3">
+    <form method="get" class="row g-2 align-items-center">
+      <input type="hidden" name="view" value="{{ view_mode }}">
+      <div class="col-12 col-md-5">
+        <div class="input-group">
+          <span class="input-group-text bg-light border-end-0 text-muted"><i class="bi bi-search"></i></span>
+          <input type="text" name="q" value="{{ search_query }}" class="form-control border-start-0"
+                 placeholder="Lavozim nomi, xodim familiyasi...">
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <select name="dept" class="form-select">
+          <option value="">-- Barcha bo'limlar --</option>
+          {% for d in departments %}
+            <option value="{{ d.pk }}" {% if selected_dept == d.pk|stringformat:"s" %}selected{% endif %}>{{ d.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <select name="pos" class="form-select">
+          <option value="">-- Barcha lavozimlar --</option>
+          {% for p in positions %}
+            <option value="{{ p.pk }}" {% if selected_pos == p.pk|stringformat:"s" %}selected{% endif %}>{{ p.title }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-12 col-md-2 d-flex gap-2">
+        <button type="submit" class="btn btn-primary w-100"><i class="bi bi-funnel-fill me-1"></i> Filtrlash</button>
+        <a href="{% url 'job_description_list' %}?view={{ view_mode }}" class="btn btn-outline-secondary" title="Tozalash"><i class="bi bi-x-circle"></i></a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Bo'limlar navigatsiyasi -->
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-body p-3">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+      <div class="d-flex align-items-center gap-2">
+        <i class="bi bi-folder-fill text-warning fs-5"></i>
+        <span class="fw-bold text-dark small text-uppercase">Bo'limlar bo'yicha yo'riqnomalar:</span>
+      </div>
+      <div class="btn-group btn-group-sm" role="group">
+        <a href="?view=folders{% if search_query %}&q={{ search_query }}{% endif %}" 
+           class="btn {% if view_mode == 'folders' %}btn-primary{% else %}btn-outline-primary{% endif %}">
+          <i class="bi bi-folder-symlink-fill me-1"></i> Bo'limlar bo'yicha
+        </a>
+        <a href="?view=table{% if search_query %}&q={{ search_query }}{% endif %}" 
+           class="btn {% if view_mode == 'table' %}btn-primary{% else %}btn-outline-primary{% endif %}">
+          <i class="bi bi-table me-1"></i> Yagona jadval
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if view_mode == 'folders' and dept_groups %}
+  <!-- ==================== 1. BO'LIMLAR BO'YICHA PAPKALAR ==================== -->
+  <div class="accordion d-flex flex-column gap-3 mb-4" id="accordionJobDesc">
+    {% for group in dept_groups %}
+    <div class="accordion-item border-0 shadow-sm rounded-3 overflow-hidden">
+      <h2 class="accordion-header" id="heading-jd-{{ forloop.counter }}">
+        <button class="accordion-button {% if not forloop.first %}collapsed{% endif %} bg-white py-3 px-4" 
+                type="button" data-bs-toggle="collapse" data-bs-target="#collapse-jd-{{ forloop.counter }}" 
+                aria-expanded="{% if forloop.first %}true{% else %}false{% endif %}" 
+                aria-controls="collapse-jd-{{ forloop.counter }}">
+          <div class="d-flex justify-content-between align-items-center w-100 me-3 flex-wrap gap-2">
+            <div class="d-flex align-items-center gap-3">
+              <div class="bg-warning-subtle text-warning p-2 rounded-circle">
+                <i class="bi bi-folder-fill fs-5"></i>
+              </div>
+              <div>
+                <span class="fw-bold text-dark fs-6">{{ group.title }}</span>
+                <span class="text-secondary small ms-2">({{ group.count }} ta yo'riqnoma)</span>
+              </div>
+            </div>
+            <span class="badge bg-warning-subtle text-warning border px-2 py-1 small">
+              {{ group.department.name }}
+            </span>
+          </div>
+        </button>
+      </h2>
+      <div id="collapse-jd-{{ forloop.counter }}" 
+           class="accordion-collapse collapse {% if forloop.first %}show{% endif %}" 
+           aria-labelledby="heading-jd-{{ forloop.counter }}">
+        <div class="accordion-body p-0 border-top">
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 small">
+              <thead class="table-light text-secondary">
+                <tr>
+                  <th>Lavozim</th>
+                  <th>Xodim</th>
+                  <th>Holati</th>
+                  <th>Tanishtirilgan sana</th>
+                  <th class="text-end" style="width:160px;">Word / Ko'rish</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for jd in group.items %}
+                <tr>
+                  <td class="fw-bold text-dark">
+                    <a href="{% url 'job_description_detail' jd.pk %}" class="text-decoration-none">
+                      {{ jd.position.title }}
+                    </a>
+                  </td>
+                  <td>
+                    <a href="{% url 'employee_detail' jd.employee.pk %}" class="text-dark fw-medium text-decoration-none">
+                      {{ jd.employee.full_name }}
+                    </a>
+                  </td>
+                  <td>
+                    {% if jd.is_acknowledged %}
+                      <span class="badge bg-success-subtle text-success border border-success-subtle">Tanishtirilgan</span>
+                    {% else %}
+                      <span class="badge bg-secondary-subtle text-muted">Tanishtirilmagan</span>
+                    {% endif %}
+                  </td>
+                  <td class="text-muted">{{ jd.acknowledged_at|date:"d.m.Y"|default:"—" }}</td>
+                  <td class="text-end text-nowrap">
+                    {% if jd.generated_docx %}
+                      <a href="{{ jd.generated_docx.url }}" class="btn btn-sm btn-outline-success py-1 px-2 me-1" title="Word fayli">
+                        <i class="bi bi-file-earmark-word-fill me-1"></i> .docx
+                      </a>
+                    {% endif %}
+                    <a href="{% url 'job_description_detail' jd.pk %}" class="btn btn-sm btn-outline-primary py-1 px-2" title="Ko'rish">
+                      <i class="bi bi-eye"></i>
+                    </a>
+{% if user.can_edit %}<a href="{% url 'job_description_update' jd.pk %}" class="btn btn-sm btn-outline-secondary py-1 px-2" title="Tahrirlash"><i class="bi bi-pencil"></i></a> <a href="{% url 'job_description_delete' jd.pk %}" class="btn btn-sm btn-outline-danger py-1 px-2" title="O'chirish"><i class="bi bi-trash"></i></a>{% endif %}
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+{% else %}
+  <!-- ==================== 2. YAGONA JADVAL ==================== -->
+  <div class="card border-0 shadow-sm mb-4">
+    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center border-0">
+      <h6 class="fw-bold text-dark mb-0">
+        <i class="bi bi-file-earmark-ruled-fill text-warning me-2"></i>
+        Barcha Lavozim Yo'riqnomalari
+        <span class="badge bg-primary-subtle text-primary ms-2">{{ total_count }} ta</span>
+      </h6>
+      {% if user.can_edit %}<a href="{% url 'job_description_create' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-plus-lg me-1"></i> Qo'lda kiritish</a>{% endif %}
+    </div>
+
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0 small">
+        <thead class="table-light text-secondary">
+          <tr>
+            <th>Lavozim</th>
+            <th>Bo'lim</th>
+            <th>Biriktirilgan Xodim</th>
+            <th>Holati</th>
+            <th>Tanishtirilgan sana</th>
+            <th class="text-end" style="width:160px;">Amallar</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for jd in page_obj %}
+          <tr>
+            <td class="fw-bold text-dark">
+              <a href="{% url 'job_description_detail' jd.pk %}" class="text-decoration-none">
+                {{ jd.position.title }}
+              </a>
+            </td>
+            <td class="text-secondary">{{ jd.position.department.name }}</td>
+            <td>
+              <a href="{% url 'employee_detail' jd.employee.pk %}" class="text-dark fw-medium text-decoration-none">
+                {{ jd.employee.full_name }}
+              </a>
+            </td>
+            <td>
+              {% if jd.is_acknowledged %}
+                <span class="badge bg-success-subtle text-success border border-success-subtle">Tanishtirilgan</span>
+              {% else %}
+                <span class="badge bg-secondary-subtle text-muted">Tanishtirilmagan</span>
+              {% endif %}
+            </td>
+            <td class="text-muted">{{ jd.acknowledged_at|date:"d.m.Y"|default:"—" }}</td>
+            <td class="text-end text-nowrap">
+              {% if jd.generated_docx %}
+                <a href="{{ jd.generated_docx.url }}" class="btn btn-sm btn-outline-success py-1 px-2 me-1" title="Word fayli">
+                  <i class="bi bi-file-earmark-word-fill me-1"></i> .docx
+                </a>
+              {% endif %}
+              <a href="{% url 'job_description_detail' jd.pk %}" class="btn btn-sm btn-outline-primary py-1 px-2" title="Ko'rish">
+                <i class="bi bi-eye"></i>
+              </a>
+{% if user.can_edit %}<a href="{% url 'job_description_update' jd.pk %}" class="btn btn-sm btn-outline-secondary py-1 px-2" title="Tahrirlash"><i class="bi bi-pencil"></i></a> <a href="{% url 'job_description_delete' jd.pk %}" class="btn btn-sm btn-outline-danger py-1 px-2" title="O'chirish"><i class="bi bi-trash"></i></a>{% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="6" class="text-center text-muted py-4">
+              <i class="bi bi-inbox fs-2 text-secondary d-block mb-1"></i>
+              Yo'riqnomalar topilmadi.
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endif %}
+
+{% endblock %}
